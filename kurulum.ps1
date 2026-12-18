@@ -1,0 +1,935 @@
+﻿param([switch]$SkipDbPrompt)
+
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$ErrorActionPreference = "Stop"
+$ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+function Write-Step {
+    param([string]$Message)
+    Write-Host ""
+    Write-Host ("==> " + $Message) -ForegroundColor Cyan
+}
+
+function Write-Ok {
+    param([string]$Message)
+    Write-Host ("[OK] " + $Message) -ForegroundColor Green
+}
+
+function Write-Warn {
+    param([string]$Message)
+    Write-Host ("[UYARI] " + $Message) -ForegroundColor Yellow
+}
+
+function Write-Err {
+    param([string]$Message)
+    Write-Host ("[HATA] " + $Message) -ForegroundColor Red
+}
+
+function Get-BooleanText {
+    param([string]$Value, [string]$DefaultVal)
+    if ([string]::IsNullOrWhiteSpace($Value)) {
+        return $DefaultVal
+    }
+    $lower = $Value.Trim().ToLowerInvariant()
+    if ($lower -eq "yes" -or $lower -eq "true" -or $lower -eq "1" -or $lower -eq "on") {
+        return "yes"
+    }
+    return "no"
+}
+
+function Read-DotEnvFile {
+    param([string]$Path)
+    $map = @{}
+    $lines = [System.IO.File]::ReadAllLines($Path, [System.Text.Encoding]::UTF8)
+    foreach ($rawLine in $lines) {
+        $line = $rawLine.Trim()
+        if ($line -eq "" -or $line.StartsWith("#")) {
+            continue
+        }
+        $parts = $line -split '=', 2
+        if ($parts.Length -eq 2) {
+            $k = $parts[0].Trim()
+            $v = $parts[1].Trim()
+            $map[$k] = $v
+        }
+    }
+    return $map
+}
+
+function Invoke-DbHelper {
+    param(
+        [string]$PythonExe,
+        [string]$HelperPath,
+        [string]$Action,
+        [hashtable]$EnvValues
+    )
+
+    $keys = @(
+        "KDT_ACTION", "KDT_DB_DRIVER", "KDT_DB_SERVER", "KDT_DB_DATABASE",
+        "KDT_DB_TRUSTED", "KDT_DB_USER", "KDT_DB_PASS", "KDT_DB_ENCRYPT",
+        "KDT_DB_TRUST_CERT", "KDT_DB_TIMEOUT", "KDT_SQL_DIR", "KDT_SQL_DROP"
+    )
+    $saved = @{}
+    foreach ($k in $keys) {
+        $saved[$k] = [System.Environment]::GetEnvironmentVariable($k, "Process")
+    }
+
+    try {
+        [System.Environment]::SetEnvironmentVariable("KDT_ACTION", $Action, "Process")
+        foreach ($entry in $EnvValues.GetEnumerator()) {
+            [System.Environment]::SetEnvironmentVariable($entry.Key, [string]$entry.Value, "Process")
+        }
+
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            $rawOutput = & $PythonExe $HelperPath 2>&1
+            $exitCode = $LASTEXITCODE
+        }
+        finally {
+            $ErrorActionPreference = $prevEap
+        }
+
+        $lines = @()
+        foreach ($item in $rawOutput) {
+            $lines += [string]$item
+        }
+        $joined = ($lines -join [Environment]::NewLine).Trim()
+        return [PSCustomObject]@{
+            ExitCode = $exitCode
+            Output   = $joined
+            Lines    = $lines
+        }
+    }
+    finally {
+        foreach ($k in $keys) {
+            [System.Environment]::SetEnvironmentVariable($k, $saved[$k], "Process")
+        }
+    }
+}
+
+Write-Host "========================================================================" -ForegroundColor Cyan
+Write-Host "  Kamu Kurumu Demirbas ve Zimmet Takip Sistemi - Otomatik Kurulum" -ForegroundColor Cyan
+Write-Host "========================================================================" -ForegroundColor Cyan
+
+# ------------------------------------------------------------------------------
+# Adim 1/6 - Python Kontrolu
+# ------------------------------------------------------------------------------
+Write-Step "Adım 1/6: Python (3.10+) kontrol ediliyor..."
+
+$PythonExe = $null
+$pythonCandidates = @(
+    @{ Cmd = "py"; Args = @("-3") },
+    @{ Cmd = "python"; Args = @() },
+    @{ Cmd = "python3"; Args = @() }
+)
+
+foreach ($cand in $pythonCandidates) {
+    $cmdInfo = Get-Command $cand.Cmd -ErrorAction SilentlyContinue
+    if ($null -eq $cmdInfo) {
+        continue
+    }
+    if ($cmdInfo.Source -like "*\WindowsApps\*") {
+        continue
+    }
+
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        if ($cand.Args.Count -gt 0) {
+            $verOut = & $cmdInfo.Source $cand.Args[0] --version 2>&1
+            $verCode = $LASTEXITCODE
+        }
+        else {
+            $verOut = & $cmdInfo.Source --version 2>&1
+            $verCode = $LASTEXITCODE
+        }
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
+
+    $verStr = (($verOut | ForEach-Object { [string]$_ }) -join " ").Trim()
+    if ($verCode -ne 0 -or $verStr -notmatch 'Python 3\.(\d+)') {
+        continue
+    }
+    $minorVer = [int]$Matches[1]
+    if ($minorVer -lt 10) {
+        continue
+    }
+
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        if ($cand.Args.Count -gt 0) {
+            $exeOut = & $cmdInfo.Source $cand.Args[0] -c "import sys; print(sys.executable)" 2>&1
+            $exeCode = $LASTEXITCODE
+        }
+        else {
+            $exeOut = & $cmdInfo.Source -c "import sys; print(sys.executable)" 2>&1
+            $exeCode = $LASTEXITCODE
+        }
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
+
+    $exePath = (($exeOut | ForEach-Object { [string]$_ }) -join "").Trim()
+    if ($exeCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($exePath) -and ($exePath -notlike "*\WindowsApps\*")) {
+        $PythonExe = $exePath
+        Write-Ok ("Python bulundu: " + $verStr + " (" + $PythonExe + ")")
+        break
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($PythonExe)) {
+    Write-Err "Python 3.10 veya üzeri bir sürüm bulunamadı."
+    Write-Host "Lütfen şu adresten Python indirip kurunuz: https://www.python.org/downloads/" -ForegroundColor Yellow
+    Write-Host "ÖNEMLİ: Kurulumda 'Add python.exe to PATH' kutucuğunu mutlaka işaretleyin!" -ForegroundColor Yellow
+    exit 1
+}
+
+# ------------------------------------------------------------------------------
+# Adim 2/6 - Node.js & npm Kontrolu
+# ------------------------------------------------------------------------------
+Write-Step "Adım 2/6: Node.js (18+) ve npm kontrol ediliyor..."
+
+$nodeInfo = Get-Command node -ErrorAction SilentlyContinue
+if ($null -eq $nodeInfo) {
+    Write-Err "Node.js bulunamadı."
+    Write-Host "Lütfen şu adresten Node.js LTS sürümünü indirip kurunuz: https://nodejs.org/" -ForegroundColor Yellow
+    exit 1
+}
+
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    $nodeVerOut = & $nodeInfo.Source -v 2>&1
+    $nodeCode = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $prevEap
+}
+
+$nodeVerStr = (($nodeVerOut | ForEach-Object { [string]$_ }) -join " ").Trim()
+if ($nodeCode -ne 0 -or $nodeVerStr -notmatch '^v(\d+)\.') {
+    Write-Err ("Node.js sürümü okunamadı: " + $nodeVerStr)
+    Write-Host "Lütfen şu adresten Node.js LTS sürümünü indirip kurunuz: https://nodejs.org/" -ForegroundColor Yellow
+    exit 1
+}
+
+$nodeMajor = [int]$Matches[1]
+if ($nodeMajor -lt 18) {
+    Write-Err ("Node.js 18+ gereklidir. Mevcut sürüm: " + $nodeVerStr)
+    Write-Host "Lütfen şu adresten güncel Node.js LTS sürümünü kurunuz: https://nodejs.org/" -ForegroundColor Yellow
+    exit 1
+}
+
+$npmInfo = Get-Command npm.cmd -ErrorAction SilentlyContinue
+if ($null -eq $npmInfo) {
+    $npmInfo = Get-Command npm -ErrorAction SilentlyContinue
+}
+if ($null -eq $npmInfo) {
+    Write-Err "npm komutu bulunamadı."
+    Write-Host "Lütfen şu adresten Node.js LTS (npm dahil) kurunuz: https://nodejs.org/" -ForegroundColor Yellow
+    exit 1
+}
+
+$NpmCmd = $npmInfo.Source
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    $npmVerOut = & $NpmCmd -v 2>&1
+    $npmCode = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $prevEap
+}
+if ($npmCode -ne 0) {
+    Write-Err "npm çalıştırılamadı."
+    exit 1
+}
+$npmVerStr = (($npmVerOut | ForEach-Object { [string]$_ }) -join " ").Trim()
+Write-Ok ("Node.js " + $nodeVerStr + " ve npm " + $npmVerStr + " doğrulandı.")
+
+# ------------------------------------------------------------------------------
+# Adim 3/6 - Backend .venv ve Python Paketleri
+# ------------------------------------------------------------------------------
+Write-Step "Adım 3/6: Backend sanal ortamı (.venv) ve Python paketleri hazırlanıyor..."
+
+$BackendDir = Join-Path $ProjectRoot "backend"
+$VenvDir = Join-Path $BackendDir ".venv"
+$VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
+$RequirementsPath = Join-Path $BackendDir "requirements.txt"
+
+if (-not (Test-Path $VenvPython)) {
+    Write-Host "Sanal ortam oluşturuluyor: $VenvDir"
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $PythonExe -m venv $VenvDir
+        $venvExit = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
+    if ($venvExit -ne 0 -or -not (Test-Path $VenvPython)) {
+        Write-Err "Python sanal ortamı (.venv) oluşturulamadı."
+        exit 1
+    }
+    Write-Ok "Sanal ortam oluşturuldu."
+}
+else {
+    Write-Ok "Mevcut backend\.venv sanal ortamı bulundu."
+}
+
+Write-Host "Python bağımlılıkları kuruluyor (requirements.txt)..."
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    & $VenvPython -m pip install -r $RequirementsPath
+    $pipExit = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $prevEap
+}
+if ($pipExit -ne 0) {
+    Write-Err ("pip install başarısız oldu (Çıkış kodu: " + $pipExit + ").")
+    exit 1
+}
+
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    $modCheck = & $VenvPython -c "import pyodbc, fastapi, uvicorn, openpyxl, reportlab, jwt; print('MODULES_OK')" 2>&1
+    $modExit = $LASTEXITCODE
+}
+finally {
+    $ErrorActionPreference = $prevEap
+}
+$modStr = (($modCheck | ForEach-Object { [string]$_ }) -join " ").Trim()
+if ($modExit -ne 0 -or ($modStr -notlike "*MODULES_OK*")) {
+    Write-Err ("Temel Python modülleri doğrulanamadı: " + $modStr)
+    exit 1
+}
+Write-Ok "Tüm Backend Python paketleri kuruldu ve doğrulandı (MODULES_OK)."
+
+# ------------------------------------------------------------------------------
+# Gecici Pure-ASCII Python DB Helper Hazirlama (Adim 4 ve Adim 5 icin)
+# ------------------------------------------------------------------------------
+$HelperPath = Join-Path $env:TEMP ("kdt_db_helper_" + $PID + ".py")
+$HelperCode = @'
+import json
+import os
+import re
+import sys
+import pyodbc
+
+
+def is_truthy(val):
+    return str(val or "").strip().lower() in ("yes", "true", "1", "on")
+
+
+def build_conn_str(database=None):
+    driver = os.environ.get("KDT_DB_DRIVER", "ODBC Driver 18 for SQL Server").strip()
+    server = os.environ.get("KDT_DB_SERVER", ".\\SQLEXPRESS").strip()
+    db_name = database if database is not None else os.environ.get("KDT_DB_DATABASE", "master").strip()
+    trusted = os.environ.get("KDT_DB_TRUSTED", "yes").strip()
+    user = os.environ.get("KDT_DB_USER", "").strip()
+    pwd = os.environ.get("KDT_DB_PASS", "")
+    enc = "yes" if is_truthy(os.environ.get("KDT_DB_ENCRYPT", "yes")) else "no"
+    tcert = "yes" if is_truthy(os.environ.get("KDT_DB_TRUST_CERT", "yes")) else "no"
+
+    parts = [
+        "DRIVER={" + driver + "}",
+        "SERVER=" + server,
+    ]
+    if db_name:
+        parts.append("DATABASE=" + db_name)
+    if is_truthy(trusted):
+        parts.append("Trusted_Connection=yes")
+    else:
+        parts.append("UID=" + user)
+        parts.append("PWD=" + pwd)
+    parts.append("Encrypt=" + enc)
+    parts.append("TrustServerCertificate=" + tcert)
+    return ";".join(parts) + ";"
+
+
+def connect_db(database="master", autocommit=True):
+    timeout_raw = os.environ.get("KDT_DB_TIMEOUT", "5").strip()
+    try:
+        timeout = int(timeout_raw)
+    except ValueError:
+        timeout = 5
+    return pyodbc.connect(build_conn_str(database=database), autocommit=autocommit, timeout=timeout)
+
+
+def action_drivers():
+    print(json.dumps({"drivers": list(pyodbc.drivers())}, ensure_ascii=True))
+
+
+def action_test():
+    db = os.environ.get("KDT_DB_DATABASE", "master").strip() or "master"
+    try:
+        conn = connect_db(database=db, autocommit=True)
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT @@SERVERNAME;")
+            row = cur.fetchone()
+            srv = str(row[0]) if row and row[0] is not None else ""
+            print("OK|" + srv)
+        finally:
+            conn.close()
+    except Exception as exc:
+        print("ERR|" + str(exc))
+        sys.exit(2)
+
+
+def action_check_db():
+    conn = connect_db(database="master", autocommit=True)
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT DB_ID(N'KamuDemirbasDB');")
+        row = cur.fetchone()
+        if not row or row[0] is None:
+            print(json.dumps({"exists": False, "table_count": 0}))
+            return
+        cur.execute(
+            "SELECT COUNT(*) FROM KamuDemirbasDB.INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE';"
+        )
+        t_row = cur.fetchone()
+        t_count = int(t_row[0]) if t_row and t_row[0] is not None else 0
+        print(json.dumps({"exists": True, "table_count": t_count}))
+    finally:
+        conn.close()
+
+
+def strip_comments_only_for_empty_check(sql_text):
+    no_block = re.sub(r"/\*.*?\*/", "", sql_text, flags=re.DOTALL)
+    no_line = re.sub(r"--[^\r\n]*", "", no_block)
+    return no_line.strip()
+
+
+def action_install_db():
+    sql_dir = os.environ.get("KDT_SQL_DIR", "").strip()
+    drop_first = os.environ.get("KDT_SQL_DROP", "0").strip() == "1"
+    files = [
+        "01_Create_Database_And_Tables.sql",
+        "02_Triggers.sql",
+        "03_Stored_Procedures.sql",
+        "04_Seed_Data.sql",
+    ]
+
+    conn = connect_db(database="master", autocommit=True)
+    try:
+        cur = conn.cursor()
+        if drop_first:
+            cur.execute(
+                "IF DB_ID(N'KamuDemirbasDB') IS NOT NULL "
+                "BEGIN "
+                "ALTER DATABASE KamuDemirbasDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE; "
+                "DROP DATABASE KamuDemirbasDB; "
+                "END;"
+            )
+            while cur.nextset():
+                pass
+
+        for fname in files:
+            fpath = os.path.join(sql_dir, fname)
+            if not os.path.isfile(fpath):
+                raise FileNotFoundError("SQL file not found: " + fpath)
+            with open(fpath, "r", encoding="utf-8-sig") as f:
+                text = f.read()
+
+            batches = re.split(r"(?im)^\s*GO\s*(?:--.*)?\r?$", text)
+            for batch in batches:
+                if not strip_comments_only_for_empty_check(batch):
+                    continue
+                try:
+                    cur.execute(batch)
+                    while cur.nextset():
+                        pass
+                except Exception as exc:
+                    print("ERR|" + fname + ": " + str(exc))
+                    sys.exit(2)
+            print("EXECUTED|" + fname)
+    finally:
+        conn.close()
+
+
+def action_summary():
+    conn = connect_db(database="KamuDemirbasDB", autocommit=True)
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0) AS tables,
+                (SELECT COUNT(*) FROM sys.triggers) AS triggers,
+                (SELECT COUNT(*) FROM sys.procedures) AS procedures,
+                (SELECT COUNT(*) FROM dbo.DEMIRBAS) AS demirbas,
+                (SELECT COUNT(*) FROM dbo.KULLANICI) AS kullanici,
+                (SELECT COUNT(*) FROM dbo.SILINMIS_DEMIRBAS_KAYIT) AS arsiv;
+            """
+        )
+        row = cur.fetchone()
+        data = {
+            "tables": int(row[0]),
+            "triggers": int(row[1]),
+            "procedures": int(row[2]),
+            "demirbas": int(row[3]),
+            "kullanici": int(row[4]),
+            "arsiv": int(row[5]),
+        }
+        print(json.dumps(data))
+    finally:
+        conn.close()
+
+
+def main():
+    act = os.environ.get("KDT_ACTION", "").strip()
+    if act == "drivers":
+        action_drivers()
+    elif act == "test":
+        action_test()
+    elif act == "check_db":
+        action_check_db()
+    elif act == "install_db":
+        action_install_db()
+    elif act == "summary":
+        action_summary()
+    else:
+        print("ERR|Unknown action: " + act)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+'@
+
+$FrontendDir = Join-Path $ProjectRoot "frontend"
+$BackendEnvPath = Join-Path $BackendDir ".env"
+$FrontendEnvPath = Join-Path $FrontendDir ".env"
+$FrontendEnvExamplePath = Join-Path $FrontendDir ".env.example"
+$SqlDir = Join-Path $ProjectRoot "database"
+
+$FinalDriver = ""
+$FinalServer = ""
+$FinalTrusted = "yes"
+$FinalUser = ""
+$FinalPass = ""
+$FinalEncrypt = "yes"
+$FinalTrustCert = "yes"
+$DbSummary = $null
+
+try {
+    [System.IO.File]::WriteAllText($HelperPath, $HelperCode, [System.Text.UTF8Encoding]::new($false))
+
+    # --------------------------------------------------------------------------
+    # Adim 4/6 - ODBC Surucu & SQL Server Otomatik Algilama + .env Olusturma
+    # --------------------------------------------------------------------------
+    Write-Step "Adım 4/6: ODBC sürücüsü, SQL Server bağlantısı ve .env ayarları kontrol ediliyor..."
+
+    $drvRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "drivers" -EnvValues @{}
+    if ($drvRes.ExitCode -ne 0) {
+        Write-Err ("ODBC sürücü listesi okunamadı: " + $drvRes.Output)
+        exit 1
+    }
+
+    $drvObj = $drvRes.Output | ConvertFrom-Json
+    $drivers = @()
+    foreach ($d in $drvObj.drivers) {
+        $drivers += [string]$d
+    }
+    $DetectedDriver = $null
+    $DefaultEncrypt = "yes"
+    $DefaultTrustCert = "yes"
+
+    if ($drivers -contains "ODBC Driver 18 for SQL Server") {
+        $DetectedDriver = "ODBC Driver 18 for SQL Server"
+        $DefaultEncrypt = "yes"
+        $DefaultTrustCert = "yes"
+    }
+    elseif ($drivers -contains "ODBC Driver 17 for SQL Server") {
+        $DetectedDriver = "ODBC Driver 17 for SQL Server"
+        $DefaultEncrypt = "no"
+        $DefaultTrustCert = "yes"
+    }
+    else {
+        Write-Err "Sistemde 'ODBC Driver 18 for SQL Server' veya 'ODBC Driver 17 for SQL Server' bulunamadı."
+        Write-Host "Lütfen şu adresten Microsoft ODBC Driver for SQL Server indirip kurunuz:" -ForegroundColor Yellow
+        Write-Host "https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server" -ForegroundColor Yellow
+        exit 1
+    }
+    Write-Ok ("Algılanan ODBC Sürücüsü: " + $DetectedDriver)
+
+    $useExistingEnv = $false
+    if (Test-Path $BackendEnvPath) {
+        $existingMap = Read-DotEnvFile -Path $BackendEnvPath
+        $exDriver = $existingMap["DB_DRIVER"]
+        if ([string]::IsNullOrWhiteSpace($exDriver)) { $exDriver = $DetectedDriver }
+        $exServer = $existingMap["DB_SERVER"]
+        if ([string]::IsNullOrWhiteSpace($exServer)) { $exServer = ".\SQLEXPRESS" }
+        $exTrusted = Get-BooleanText -Value $existingMap["DB_TRUSTED_CONNECTION"] -DefaultVal "yes"
+        $exUser = $existingMap["DB_USERNAME"]
+        if ($null -eq $exUser) { $exUser = "" }
+        $exPass = $existingMap["DB_PASSWORD"]
+        if ($null -eq $exPass) { $exPass = "" }
+        $exEncrypt = Get-BooleanText -Value $existingMap["DB_ENCRYPT"] -DefaultVal $DefaultEncrypt
+        $exTrustCert = Get-BooleanText -Value $existingMap["DB_TRUST_CERT"] -DefaultVal $DefaultTrustCert
+
+        $testRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "test" -EnvValues @{
+            KDT_DB_DRIVER     = $exDriver
+            KDT_DB_SERVER     = $exServer
+            KDT_DB_DATABASE   = "master"
+            KDT_DB_TRUSTED    = $exTrusted
+            KDT_DB_USER       = $exUser
+            KDT_DB_PASS       = $exPass
+            KDT_DB_ENCRYPT    = $exEncrypt
+            KDT_DB_TRUST_CERT = $exTrustCert
+            KDT_DB_TIMEOUT    = "4"
+        }
+
+        if ($testRes.ExitCode -eq 0) {
+            $useExistingEnv = $true
+            $FinalDriver = $exDriver
+            $FinalServer = $exServer
+            $FinalTrusted = $exTrusted
+            $FinalUser = $exUser
+            $FinalPass = $exPass
+            $FinalEncrypt = $exEncrypt
+            $FinalTrustCert = $exTrustCert
+            Write-Ok ("Mevcut backend\.env bağlantı testi başarılı (" + $FinalServer + "); dosya korundu.")
+        }
+        else {
+            Write-Warn "Mevcut backend\.env ile SQL Server bağlantısı kurulamadı; otomatik sunucu algılama başlatılıyor..."
+        }
+    }
+
+    if (-not $useExistingEnv) {
+        $rawCandidates = @()
+        $sqlServices = Get-Service -ErrorAction SilentlyContinue | Where-Object {
+            $_.Name -like 'MSSQL$*' -or $_.Name -eq 'MSSQLSERVER'
+        }
+
+        foreach ($svc in $sqlServices) {
+            if ($svc.Status -eq "Running") {
+                if ($svc.Name -eq "MSSQLSERVER") {
+                    $rawCandidates += "localhost"
+                }
+                elseif ($svc.Name -eq 'MSSQL$SQLEXPRESS') {
+                    $rawCandidates += ".\SQLEXPRESS"
+                }
+                elseif ($svc.Name -like 'MSSQL$*') {
+                    $instName = $svc.Name.Substring(6)
+                    $rawCandidates += (".\" + $instName)
+                }
+            }
+            else {
+                Write-Warn ("SQL Server servisi durdurulmuş görünüyor: " + $svc.Name + " (" + $svc.DisplayName + ")")
+            }
+        }
+
+        $rawCandidates += ".\SQLEXPRESS"
+        $rawCandidates += "localhost"
+        $rawCandidates += "."
+        $rawCandidates += "(localdb)\MSSQLLocalDB"
+
+        $uniqueCandidates = @()
+        $seenMap = @{}
+        foreach ($candSrv in $rawCandidates) {
+            $keyLower = $candSrv.Trim().ToLowerInvariant()
+            if (-not [string]::IsNullOrWhiteSpace($keyLower) -and -not $seenMap.ContainsKey($keyLower)) {
+                $seenMap[$keyLower] = $true
+                $uniqueCandidates += $candSrv.Trim()
+            }
+        }
+
+        $connected = $false
+        foreach ($candSrv in $uniqueCandidates) {
+            Write-Host ("SQL Server test ediliyor: " + $candSrv + " ...")
+            $candRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "test" -EnvValues @{
+                KDT_DB_DRIVER     = $DetectedDriver
+                KDT_DB_SERVER     = $candSrv
+                KDT_DB_DATABASE   = "master"
+                KDT_DB_TRUSTED    = "yes"
+                KDT_DB_USER       = ""
+                KDT_DB_PASS       = ""
+                KDT_DB_ENCRYPT    = $DefaultEncrypt
+                KDT_DB_TRUST_CERT = $DefaultTrustCert
+                KDT_DB_TIMEOUT    = "4"
+            }
+
+            if ($candRes.ExitCode -eq 0) {
+                $connected = $true
+                $FinalDriver = $DetectedDriver
+                $FinalServer = $candSrv
+                $FinalTrusted = "yes"
+                $FinalUser = ""
+                $FinalPass = ""
+                $FinalEncrypt = $DefaultEncrypt
+                $FinalTrustCert = $DefaultTrustCert
+                Write-Ok ("SQL Server bağlantısı sağlandı: " + $FinalServer)
+                break
+            }
+        }
+
+        if (-not $connected) {
+            if ($SkipDbPrompt) {
+                Write-Err "Otomatik SQL Server bağlantısı kurulamadı (-SkipDbPrompt aktif)."
+                Write-Host "Lütfen SQL Server servisinin çalıştığından emin olun veya backend\.env dosyasını manuel düzenleyin." -ForegroundColor Yellow
+                exit 1
+            }
+
+            Write-Warn "Windows Authentication ile yerel SQL Server örneklerine otomatik bağlanılamadı."
+            $manualSrv = Read-Host "SQL Server sunucu adını giriniz (örn. .\SQLEXPRESS veya localhost)"
+            if ([string]::IsNullOrWhiteSpace($manualSrv)) {
+                $manualSrv = ".\SQLEXPRESS"
+            }
+            $authChoice = Read-Host "Kimlik doğrulama yöntemi seçiniz (1 = Windows Authentication, 2 = SQL Server Auth) [1]"
+            if ($authChoice -eq "2") {
+                $manualTrusted = "no"
+                $manualUser = Read-Host "SQL Server kullanıcı adı (örn. sa)"
+                $secPass = Read-Host "SQL Server şifresi" -AsSecureString
+                $manualPass = [System.Net.NetworkCredential]::new("", $secPass).Password
+            }
+            else {
+                $manualTrusted = "yes"
+                $manualUser = ""
+                $manualPass = ""
+            }
+
+            $manualRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "test" -EnvValues @{
+                KDT_DB_DRIVER     = $DetectedDriver
+                KDT_DB_SERVER     = $manualSrv.Trim()
+                KDT_DB_DATABASE   = "master"
+                KDT_DB_TRUSTED    = $manualTrusted
+                KDT_DB_USER       = $manualUser
+                KDT_DB_PASS       = $manualPass
+                KDT_DB_ENCRYPT    = $DefaultEncrypt
+                KDT_DB_TRUST_CERT = $DefaultTrustCert
+                KDT_DB_TIMEOUT    = "5"
+            }
+
+            if ($manualRes.ExitCode -ne 0) {
+                Write-Err ("SQL Server bağlantısı kurulamadı: " + $manualRes.Output)
+                Write-Host "Sorun giderme:" -ForegroundColor Yellow
+                Write-Host "  1) Services (services.msc) üzerinden SQL Server servisinin 'Running' olduğundan emin olun." -ForegroundColor Yellow
+                Write-Host "  2) SQL Server Configuration Manager üzerinden TCP/IP ve Named Pipes protokollerini kontrol edin." -ForegroundColor Yellow
+                Write-Host "  3) Kullanıcı adı/şifre veya Windows oturum yetkilerinizi doğrulayın." -ForegroundColor Yellow
+                exit 1
+            }
+
+            $FinalDriver = $DetectedDriver
+            $FinalServer = $manualSrv.Trim()
+            $FinalTrusted = $manualTrusted
+            $FinalUser = $manualUser
+            $FinalPass = $manualPass
+            $FinalEncrypt = $DefaultEncrypt
+            $FinalTrustCert = $DefaultTrustCert
+            Write-Ok ("SQL Server bağlantısı sağlandı: " + $FinalServer)
+        }
+
+        $envLines = @(
+            ("DB_DRIVER=" + $FinalDriver),
+            ("DB_SERVER=" + $FinalServer),
+            "DB_DATABASE=KamuDemirbasDB",
+            ("DB_TRUSTED_CONNECTION=" + $FinalTrusted),
+            ("DB_USERNAME=" + $FinalUser),
+            ("DB_PASSWORD=" + $FinalPass),
+            ("DB_ENCRYPT=" + $FinalEncrypt),
+            ("DB_TRUST_CERT=" + $FinalTrustCert),
+            "JWT_SECRET_KEY=kamu-demirbas-vtys-2026-gizli-anahtar-degistiriniz",
+            "JWT_EXPIRE_MINUTES=480",
+            "BACKUP_DIR=C:\SQLBackups",
+            "CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+        )
+        $envText = ($envLines -join "`r`n") + "`r`n"
+        [System.IO.File]::WriteAllText($BackendEnvPath, $envText, [System.Text.UTF8Encoding]::new($false))
+        Write-Ok "backend\.env dosyası oluşturuldu (UTF-8 BOM'suz)."
+    }
+
+    if (-not (Test-Path $FrontendEnvPath) -and (Test-Path $FrontendEnvExamplePath)) {
+        Copy-Item -Path $FrontendEnvExamplePath -Destination $FrontendEnvPath -Force
+        Write-Ok "frontend\.env dosyası .env.example dosyasından oluşturuldu."
+    }
+    elseif (Test-Path $FrontendEnvPath) {
+        Write-Ok "Mevcut frontend\.env dosyası korundu."
+    }
+
+    # --------------------------------------------------------------------------
+    # Adim 5/6 - Veritabani (KamuDemirbasDB) Kurulumu ve C:\SQLBackups Yetkisi
+    # --------------------------------------------------------------------------
+    Write-Step "Adım 5/6: KamuDemirbasDB veritabanı ve C:\SQLBackups klasörü hazırlanıyor..."
+
+    $dbEnv = @{
+        KDT_DB_DRIVER     = $FinalDriver
+        KDT_DB_SERVER     = $FinalServer
+        KDT_DB_DATABASE   = "master"
+        KDT_DB_TRUSTED    = $FinalTrusted
+        KDT_DB_USER       = $FinalUser
+        KDT_DB_PASS       = $FinalPass
+        KDT_DB_ENCRYPT    = $FinalEncrypt
+        KDT_DB_TRUST_CERT = $FinalTrustCert
+        KDT_DB_TIMEOUT    = "10"
+        KDT_SQL_DIR       = $SqlDir
+        KDT_SQL_DROP      = "0"
+    }
+
+    $chkRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "check_db" -EnvValues $dbEnv
+    if ($chkRes.ExitCode -ne 0) {
+        Write-Err ("Veritabanı durumu sorgulanamadı: " + $chkRes.Output)
+        exit 1
+    }
+    $dbInfo = $chkRes.Output | ConvertFrom-Json
+
+    $needInstall = $false
+    $dropFirst = "0"
+
+    if ($dbInfo.exists -and $dbInfo.table_count -gt 0) {
+        if ($SkipDbPrompt) {
+            Write-Ok ("Mevcut KamuDemirbasDB veritabanı (" + $dbInfo.table_count + " tablo) korundu.")
+            $needInstall = $false
+        }
+        else {
+            $answer = Read-Host "KamuDemirbasDB veritabanı zaten mevcut. Sıfırdan silip yeniden kurulsun mu? (E = Evet sıfırla / H = Hayır koru) [Varsayılan: H]"
+            if ($answer -eq "E" -or $answer -eq "e") {
+                $needInstall = $true
+                $dropFirst = "1"
+            }
+            else {
+                $needInstall = $false
+                Write-Ok "Mevcut KamuDemirbasDB veritabanı korundu."
+            }
+        }
+    }
+    else {
+        $needInstall = $true
+        $dropFirst = "0"
+    }
+
+    if ($needInstall) {
+        Write-Host "SQL betikleri pyodbc ile çalıştırılıyor (01..04)..."
+        $dbEnv["KDT_SQL_DROP"] = $dropFirst
+        $instRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "install_db" -EnvValues $dbEnv
+        if ($instRes.ExitCode -ne 0) {
+            Write-Err ("Veritabanı kurulumu başarısız oldu:`n" + $instRes.Output)
+            exit 1
+        }
+        Write-Ok "KamuDemirbasDB tabloları, tetikleyicileri, saklı yordamları ve başlangıç verileri başarıyla kuruldu."
+    }
+
+    $sumRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "summary" -EnvValues $dbEnv
+    if ($sumRes.ExitCode -ne 0) {
+        Write-Err ("Veritabanı özet doğrulaması başarısız oldu: " + $sumRes.Output)
+        exit 1
+    }
+    $DbSummary = $sumRes.Output | ConvertFrom-Json
+    Write-Ok (
+        "Veritabanı doğrulandı -> Tablo: " + $DbSummary.tables +
+        ", Trigger: " + $DbSummary.triggers +
+        ", SP: " + $DbSummary.procedures +
+        ", Demirbaş: " + $DbSummary.demirbas +
+        ", Kullanıcı: " + $DbSummary.kullanici +
+        ", Arşiv: " + $DbSummary.arsiv
+    )
+
+    $BackupDir = "C:\SQLBackups"
+    $SvcAccount = 'NT SERVICE\MSSQL$SQLEXPRESS'
+    if ($FinalServer -match '(?i)SQLEXPRESS$') {
+        $SvcAccount = 'NT SERVICE\MSSQL$SQLEXPRESS'
+    }
+    elseif ($FinalServer -eq "localhost" -or $FinalServer -eq "." -or $FinalServer -eq "(local)" -or $FinalServer -eq "127.0.0.1") {
+        $SvcAccount = 'NT SERVICE\MSSQLSERVER'
+    }
+    elseif ($FinalServer -match '^[.\\]+([^\\,]+)$') {
+        $SvcAccount = 'NT SERVICE\MSSQL$' + $Matches[1]
+    }
+    $grantArg = $SvcAccount + ":(OI)(CI)F"
+
+    try {
+        if (-not (Test-Path $BackupDir)) {
+            New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
+            Write-Ok "C:\SQLBackups klasörü oluşturuldu."
+        }
+
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            $icaclsOut = & icacls $BackupDir /grant $grantArg /T 2>&1
+            $icaclsCode = $LASTEXITCODE
+        }
+        finally {
+            $ErrorActionPreference = $prevEap
+        }
+
+        if ($icaclsCode -eq 0) {
+            Write-Ok ("C:\SQLBackups klasörü için " + $SvcAccount + " yetkisi tanımlandı.")
+        }
+        else {
+            Write-Warn "C:\SQLBackups klasörüne servis hesabı NTFS yetkisi verilemedi (Yönetici izni gerekebilir)."
+            Write-Host "Yedekle/Yedekten Dön özelliği için kurulum.bat dosyasını sağ tıklayıp Yönetici olarak çalıştırın veya şu komutu Yönetici PowerShell'de çalıştırın:" -ForegroundColor Yellow
+            Write-Host ("  icacls `"C:\SQLBackups`" /grant `"" + $grantArg + "`" /T") -ForegroundColor Yellow
+        }
+    }
+    catch {
+        Write-Warn ("C:\SQLBackups klasörü oluşturulamadı veya yetki verilemedi (Yönetici izni gerekebilir): " + $_.Exception.Message)
+        Write-Host "Yedekle/Yedekten Dön özelliği için kurulum.bat dosyasını sağ tıklayıp Yönetici olarak çalıştırın veya şu komutu Yönetici PowerShell'de çalıştırın:" -ForegroundColor Yellow
+        Write-Host ("  New-Item -ItemType Directory -Force -Path `"C:\SQLBackups`"; icacls `"C:\SQLBackups`" /grant `"" + $grantArg + "`" /T") -ForegroundColor Yellow
+    }
+}
+finally {
+    Remove-Item -Path $HelperPath -Force -ErrorAction SilentlyContinue
+}
+
+# ------------------------------------------------------------------------------
+# Adim 6/6 - Frontend Bagimliliklari (npm install)
+# ------------------------------------------------------------------------------
+Write-Step "Adım 6/6: Frontend bağımlılıkları (npm install) kuruluyor..."
+
+Push-Location $FrontendDir
+try {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $NpmCmd install
+        $npmInstallExit = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
+    if ($npmInstallExit -ne 0) {
+        throw ("npm install hata kodu döndürdü: " + $npmInstallExit)
+    }
+}
+finally {
+    Pop-Location
+}
+Write-Ok "Frontend bağımlılıkları kuruldu."
+
+# ------------------------------------------------------------------------------
+# Final Ozet
+# ------------------------------------------------------------------------------
+Write-Host ""
+Write-Host "========================================================================" -ForegroundColor Green
+Write-Host "  KURULUM BASARIYLA TAMAMLANDI" -ForegroundColor Green
+Write-Host "========================================================================" -ForegroundColor Green
+Write-Host ("  SQL Server      : " + $FinalServer) -ForegroundColor White
+Write-Host ("  ODBC Sürücüsü   : " + $FinalDriver) -ForegroundColor White
+if ($null -ne $DbSummary) {
+    Write-Host (
+        "  Veritabanı      : KamuDemirbasDB (" +
+        $DbSummary.tables + " Tablo, " +
+        $DbSummary.triggers + " Trigger, " +
+        $DbSummary.procedures + " SP, " +
+        $DbSummary.demirbas + " Demirbaş, " +
+        $DbSummary.kullanici + " Kullanıcı, " +
+        $DbSummary.arsiv + " Arşiv)"
+    ) -ForegroundColor White
+}
+Write-Host "  Hazır Girişler  : Admin / 1234  |  memur1 / 1234  |  izleyici1 / 1234" -ForegroundColor White
+Write-Host ""
+Write-Host "  Şimdi baslat.bat dosyasına çift tıklayarak sistemi başlatabilirsiniz!" -ForegroundColor Cyan
+Write-Host "========================================================================" -ForegroundColor Green

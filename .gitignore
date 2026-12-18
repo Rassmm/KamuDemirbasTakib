@@ -1,0 +1,38 @@
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Ortam dosyalari (.env.example dosyalari korunur)
+.env
+.env.local
+backend/.env
+frontend/.env
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# Node / Vite
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+npm-debug.log*
+.vite/
+
+# SQL Server yedek ve veri dosyalari
+*.bak
+*.mdf
+*.ldf
+
+# OS / IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

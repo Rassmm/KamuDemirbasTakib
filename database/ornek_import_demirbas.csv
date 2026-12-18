@@ -1,0 +1,4 @@
+﻿BarkodNo,DemirbasAdi,MarkaModel,SeriNo,AlimTarihi,AlimFiyati,Durum,KategoriAdi,VergiNo
+DMB-IMP-0001,Taşınabilir İş İstasyonu,Dell Precision 5680,SN-IMP-2026-0001,2026-05-12,58900.00,Depoda,Bilgisayar ve Donanım,1234567890
+DMB-IMP-0002,Kurumsal Ağ Yönetim Anahtarı,HP Aruba 6100 24G,SN-IMP-2026-0002,2026-05-18,34250.00,Depoda,Ağ ve İletişim Cihazları,3456789012
+DMB-IMP-0003,Toplantı Salonu Masa Takımı,Bürosit Modüler 8 Kişilik,SN-IMP-2026-0003,2026-06-02,27400.00,Depoda,Ofis Mobilyası,4567890123
