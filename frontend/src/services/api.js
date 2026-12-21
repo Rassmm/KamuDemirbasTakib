@@ -2,8 +2,19 @@ import axios from "axios";
 
 export const TOKEN_STORAGE_KEY = "kamu_demirbas_token";
 
+function resolveApiBaseUrl() {
+  const envUrl = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+  if (typeof window !== "undefined") {
+    const port = window.location.port;
+    if (port && !["5173", "5174", "4173"].includes(port)) {
+      return "";
+    }
+  }
+  return envUrl;
+}
+
 export const api = axios.create({
-  baseURL: (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, ""),
+  baseURL: resolveApiBaseUrl(),
   timeout: 60000,
 });
 
@@ -198,4 +209,34 @@ export function formatDateTime(val) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(dt);
+}
+
+export function foldTurkishAscii(val) {
+  if (val === null || val === undefined) return "";
+  return String(val)
+    .replace(/ç/g, "c")
+    .replace(/Ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/Ğ/g, "g")
+    .replace(/ı/g, "i")
+    .replace(/I/g, "i")
+    .replace(/İ/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/Ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/Ş/g, "s")
+    .replace(/ü/g, "u")
+    .replace(/Ü/g, "u")
+    .toLowerCase();
+}
+
+export function matchesTurkishSearch(value, query) {
+  const q = String(query || "").trim();
+  if (!q) return true;
+  if (value === null || value === undefined) return false;
+  const s = String(value);
+  return (
+    s.toLocaleLowerCase("tr-TR").includes(q.toLocaleLowerCase("tr-TR")) ||
+    foldTurkishAscii(s).includes(foldTurkishAscii(q))
+  );
 }

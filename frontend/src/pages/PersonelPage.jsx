@@ -14,7 +14,7 @@ import ConfirmModal from "../components/ConfirmModal.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
-import { api, getApiErrorMessage } from "../services/api.js";
+import { api, getApiErrorMessage, matchesTurkishSearch } from "../services/api.js";
 
 const EMPTY_FORM = {
   SicilNo: "",
@@ -71,14 +71,14 @@ export default function PersonelPage() {
   }, [fetchData]);
 
   const filteredPersoneller = useMemo(() => {
-    const q = arama.trim().toLocaleLowerCase("tr-TR");
+    const q = arama.trim();
     return personeller.filter((p) => {
       if (aktifFiltre === "aktif" && !p.AktifMi) return false;
       if (aktifFiltre === "pasif" && p.AktifMi) return false;
       if (!q) return true;
       return [p.SicilNo, p.Ad, p.Soyad, p.AdSoyad, p.Unvan, p.BirimAdi]
         .filter(Boolean)
-        .some((v) => String(v).toLocaleLowerCase("tr-TR").includes(q));
+        .some((v) => matchesTurkishSearch(v, q));
     });
   }, [personeller, arama, aktifFiltre]);
 

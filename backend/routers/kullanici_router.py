@@ -151,6 +151,12 @@ def create_kullanici(
     _current_user: dict[str, Any] = Depends(require_admin),
 ) -> dict[str, Any]:
     """Yeni kullanıcı kaydı oluşturur ve şifre hariç kaydı döner (Sadece Admin)."""
+    is_admin_role = payload.Rol == "Admin" or payload.KullaniciAdi.lower() == "admin"
+    okuma = True if is_admin_role else payload.OkumaYetki
+    ekleme = True if is_admin_role else payload.EklemeYetki
+    guncelleme = True if is_admin_role else payload.GuncellemeYetki
+    silme = True if is_admin_role else payload.SilmeYetki
+
     try:
         with db_cursor() as (_, cursor):
             cursor.execute(
@@ -167,10 +173,10 @@ def create_kullanici(
                     payload.KullaniciAdi,
                     payload.Sifre,
                     payload.Rol,
-                    int(payload.OkumaYetki),
-                    int(payload.EklemeYetki),
-                    int(payload.GuncellemeYetki),
-                    int(payload.SilmeYetki),
+                    int(okuma),
+                    int(ekleme),
+                    int(guncelleme),
+                    int(silme),
                 ),
             )
             while cursor.description is None and cursor.nextset():
@@ -289,6 +295,11 @@ def update_kullanici(
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail="Ana Admin hesabının rolü Admin dışına çekilemez ve yetkileri kapatılamaz.",
                     )
+            elif yeni_rol == "Admin":
+                yeni_okuma = True
+                yeni_ekleme = True
+                yeni_guncelleme = True
+                yeni_silme = True
 
             cursor.execute(
                 """

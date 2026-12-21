@@ -5,7 +5,7 @@ Bu dizin, `KamuDemirbasDB` SQL Server veritabanına `pyodbc` ve parametreli saf 
 ## 1. Sanal Ortam Kurulumu ve Paket Yükleme (PowerShell)
 
 ```powershell
-cd c:\Users\Rasim\OneDrive\Desktop\ZeroToHero\backend
+cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -35,5 +35,6 @@ icacls "C:\SQLBackups" /grant "NT SERVICE\MSSQL$SQLEXPRESS:(OI)(CI)F" /T
 uvicorn main:app --reload --port 8000
 ```
 
+- Web Arayüzü (`frontend/dist` mevcutsa doğrudan sunulur): `http://localhost:8000`
 - Sağlık Kontrolü: `http://localhost:8000/api/health`
 - Swagger / OpenAPI Dokümantasyonu: `http://localhost:8000/docs`

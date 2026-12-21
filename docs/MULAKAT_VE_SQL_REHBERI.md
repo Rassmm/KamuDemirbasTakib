@@ -93,12 +93,13 @@ Bu betik veritabanını, 10 tabloyu, kısıtlamaları ve indeksleri sıfırdan o
 
 Tüm tetikleyiciler `CREATE OR ALTER TRIGGER` ve `SET NOCOUNT ON;` ile oluşturulmuş olup `WHILE` döngüsü veya `CURSOR` kullanmadan **tamamen küme tabanlı (set-based)** çalışır ve başlarında `IF NOT EXISTS (SELECT 1 FROM inserted/deleted) RETURN;` koruması taşır.
 
-1. **`dbo.TR_Demirbas_SilmeArsivle` (`AFTER DELETE ON dbo.DEMIRBAS`):**
+1. **`dbo.TR_Demirbas_SilmeArsivle` (`FOR DELETE ON dbo.DEMIRBAS`):**
+   - T-SQL'de `FOR` ve `AFTER` eş anlamlıdır; ödev şartnamesindeki `FOR` ve `INSTEAD OF` kullanımını doğrudan göstermek için `FOR DELETE` sözdizimiyle tanımlanmıştır.
    - `deleted` sanal tablosundaki tüm silinen satırları `INSERT INTO dbo.SILINMIS_DEMIRBAS_KAYIT (...) SELECT ... FROM deleted` ile tek seferde arşivler.
    - `SilenKullanici` alanına önce uygulama oturumundan gönderilen `SESSION_CONTEXT(N'KullaniciAdi')` değerini yazar; eğer oturum bağlamı boşsa (`NULL`) SQL Server oturum kullanıcısı olan `SUSER_SNAME()` değerini alır.
 
 2. **`dbo.TR_Zimmet_DurumGuncelle` (`AFTER INSERT, UPDATE ON dbo.ZIMMET`):**
-   - **Aktif zimmet bloğu:** `inserted` içinde `IadeTarihi IS NULL` kaydı bulunan ve durumu `N'Hurda'` olmayan demirbaşların `DEMIRBAS.Durum` değerini `N'Zimmetli'` yapar.
+   - **Aktif zimmet bloğu:** `inserted` içinde `IadeTarihi IS NULL` kaydı bulunan, durumu `N'Hurda'` olmayan ve üzerinde açık `dbo.BAKIM_ARIZA` (`BitisTarihi IS NULL`) kaydı bulunmayan demirbaşların `DEMIRBAS.Durum` değerini `N'Zimmetli'` yapar.
    - **İade bloğu:** `inserted` içinde `IadeTarihi IS NOT NULL` olan demirbaşlar için `dbo.ZIMMET` tablosunda başka aktif zimmet (`IadeTarihi IS NULL`) ve `dbo.BAKIM_ARIZA` tablosunda açık arıza (`BitisTarihi IS NULL`) yoksa, ayrıca demirbaş `N'Hurda'` değilse durumu `N'Depoda'` olarak günceller.
 
 3. **`dbo.TR_Zimmet_CiftZimmetEngelle` (`INSTEAD OF INSERT ON dbo.ZIMMET`):**
@@ -204,8 +205,8 @@ Tüm saklı yordamlar `CREATE OR ALTER PROCEDURE` ve `SET NOCOUNT ON;` kullanır
 7. **Soru: Neden `SILINMIS_DEMIRBAS_KAYIT` tablosunda Foreign Key tanımlamadınız?**
    - **Cevap:** Bu tablo silinen demirbaşların bağımsız denetim arşividir. `DEMIRBAS` tablosuna FK verilseydi ya ana demirbaşın silinmesini engellerdi (`NO ACTION`) ya da ana demirbaş silinince arşiv kaydını da silerdi (`CASCADE`).
 
-8. **Soru: `COLLATE Turkish_CI_AI` ne işe yarar ve neden SP'lerde kullandınız?**
-   - **Cevap:** Türkçe karakterlerde büyük/küçük harf (`CI`: `i/İ`, `ı/I`) ve aksan/işaret (`AI`: `ş/s`, `ğ/g`, `ü/u`, `ö/o`, `ç/c`) duyarsız arama sağlar. Böylece arama kutusuna `sahin` veya `yilmaz` yazıldığında da `Şahin` veya `Yılmaz` kayıtları sorunsuz bulunur.
+8. **Soru: `COLLATE Turkish_CI_AI` ve `TRANSLATE` ne işe yarar, neden SP'lerde birlikte kullandınız?**
+   - **Cevap:** SQL Server'da `Turkish_CI_AI` Türkçe büyük/küçük harf dönüşümlerini (`i/İ`, `ı/I`) doğru yapar ancak Türkçe alfabede `ş, ç, ğ, ö, ü, ı` harfleri aksan değil ayrı harfler olduğu için tek başına `Turkish_CI_AI` ile `sahin` veya `yilmaz` arandığında `Şahin` veya `Yılmaz` eşleşmez. Bu yüzden `COLLATE Turkish_CI_AI` ile birlikte `TRANSLATE(... COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI` kullanarak hem Türkçe karakterli hem de klavyeden ASCII yazılmış (`sahin`, `yilmaz`, `idari`) aramaların %100 eşleşmesini sağladık.
 
 9. **Soru: `SP_Rapor_BakimMaliyet` içinde `GROUP BY` kullanmadan demirbaş toplamını ve genel toplamı nasıl hesapladınız?**
    - **Cevap:** T-SQL Pencere Fonksiyonları (`Window Functions`) kullandık: `SUM(ba.Maliyet) OVER (PARTITION BY ba.DemirbasID)` ile her satırın yanında o demirbaşın toplam bakım maliyetini, `SUM(ba.Maliyet) OVER ()` ile de rapor genel toplamını satır detaylarını kaybetmeden tek sorguda ürettik.

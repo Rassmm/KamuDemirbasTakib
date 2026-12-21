@@ -11,8 +11,9 @@ Hedef Windows bilgisayarda aşağıdaki yazılımların kurulu olması gerekir:
 - **İşletim Sistemi:** Windows 10 / Windows 11
 - **Veritabanı Sunucusu:** Microsoft SQL Server 2022 / 2025 Express (`.\SQLEXPRESS`) veya Standart/Developer sürümü
 - **Komut Satırı ve Sürücü:** `sqlcmd` ve **ODBC Driver 18 for SQL Server** (veya ODBC Driver 17 for SQL Server)
-- **Python:** Python 3.11+ *(Python 3.14 ile doğrulandı)*
-- **Node.js:** Node.js 18+ ve npm *(Node.js v24 ile doğrulandı)*
+- **Tek Dosya `.EXE` Seçeneği (En Kolay):** **`KamuDemirbasTakip.exe`** ile çalıştırıldığında hedef bilgisayarda **ne Python ne de Node.js kurulu olmasına gerek yoktur!** Çift tıklandığında SQL Server'ı otomatik bulur, veritabanı yoksa `01..04` betiklerini otomatik kurar ve tarayıcıda `http://localhost:8000` adresini açar.
+- **Python *(Kaynak koddan çalıştırmak için)*:** Python 3.11+ *(Python 3.14 ile doğrulandı)*
+- **Node.js *(İsteğe Bağlı — sadece frontend geliştirme için)*:** Node.js 18+ ve npm *(Hazır derlenmiş `frontend\dist` klasörü mevcutsa hedef bilgisayarda Node.js kurulu olmasa dahi uygulama doğrudan `http://localhost:8000` adresinden çalışır)*
 
 ---
 
@@ -27,7 +28,7 @@ Hedef Windows bilgisayarda aşağıdaki yazılımların kurulu olması gerekir:
 PowerShell'de `database` klasörüne geçip 4 SQL betiğini **tam olarak aşağıdaki sırayla** çalıştırın (`-f 65001` parametresi UTF-8 Türkçe karakterlerin bozulmamasını, `-b` parametresi hata olursa durmasını, `-C` sunucu sertifikasına güvenilmesini sağlar):
 
 ```powershell
-cd c:\Users\Rasim\OneDrive\Desktop\ZeroToHero\database
+cd database
 
 sqlcmd -S ".\SQLEXPRESS" -E -C -b -f 65001 -i 01_Create_Database_And_Tables.sql
 sqlcmd -S ".\SQLEXPRESS" -E -C -b -f 65001 -i 02_Triggers.sql
@@ -58,7 +59,7 @@ icacls "C:\SQLBackups" /grant "NT SERVICE\MSSQL$SQLEXPRESS:(OI)(CI)F" /T
 
 1. Sanal ortam oluşturun, etkinleştirin ve bağımlılıkları kurun:
    ```powershell
-   cd c:\Users\Rasim\OneDrive\Desktop\ZeroToHero\backend
+   cd backend
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
@@ -83,8 +84,10 @@ icacls "C:\SQLBackups" /grant "NT SERVICE\MSSQL$SQLEXPRESS:(OI)(CI)F" /T
 
 Yeni bir PowerShell penceresi açın (backend çalışır durumda kalmalıdır):
 
+> **Not (Node.js Yoksa):** Hedef bilgisayarda Node.js kurulu değilse bu adımı tamamen atlayabilirsiniz! `frontend\dist` hazır derlemesi sayesinde tarayıcıdan doğrudan **`http://localhost:8000`** adresini açarak tüm arayüzü kullanabilirsiniz.
+
 ```powershell
-cd c:\Users\Rasim\OneDrive\Desktop\ZeroToHero\frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -118,8 +121,8 @@ Hocaya ödevdeki tüm gereksinimleri kısa sürede eksiksiz göstermek için şu
    - **Bakım / Arıza Takibi** ekranında açık bir arızayı **Bakımı Kapat** ile kapatıp `TR_Bakim_DurumGuncelle` tetikleyicisinin demirbaş durumunu otomatik geri aldığını gösterin.
 5. **Raporlar Merkezi (Stored Procedures + PDF / Excel):**
    - 5 sekmeyi (`Personel Zimmet Arama`, `Demirbaş Filtreleme`, `Bakım Maliyet Analizi`, `Birim Amortisman Özeti`, `Silinmiş Demirbaş Arşivi`) kısaca gezdirin; filtre uygulayıp **PDF Olarak İndir** ve **Excel (.xlsx) Olarak İndir** butonlarıyla indirilen Türkçe raporları açın.
-6. **Toplu CSV / Excel Import & Export:**
-   - **Veri Import / Export** sayfasında `database\ornek_import_demirbas.csv` (veya `ornek_import_demirbas.xlsx`) dosyasını yükleyip **Veritabanına İçe Aktar** butonuna basın; `eklenen_sayisi: 3` sonucunu ve yeni kayıtların Demirbaş Yönetimi'ne kalıcı eklendiğini gösterin.
+6. **Toplu TXT / CSV / Excel Import & Export:**
+   - **Veri Import / Export** sayfasında `database\ornek_import_demirbas.csv` (veya `.txt` / `.xlsx`) dosyasını yükleyip **Veritabanına İçe Aktar** butonuna basın; `eklenen_sayisi: 3` sonucunu ve yeni kayıtların Demirbaş Yönetimi'ne kalıcı eklendiğini gösterin.
 7. **Admin Yetki Yönetimi ve Kısıtlı Kullanıcı Testi:**
    - **Kullanıcı & Yetki Yönetimi** sayfasında checkbox ile anlık yetki değişikliği yapın.
    - **Çıkış Yap** diyerek `izleyici1` / `1234` (veya `memur1` / `1234`) ile giriş yapın; sol menüde Admin modüllerinin gizlendiğini ve yetkisiz Ekle/Düzenle/Sil butonlarının `disabled` olduğunu gösterin.
@@ -148,15 +151,25 @@ DVD kök dizini aşağıdaki sade ve düzenli yapıda hazırlanmalıdır:
 
 ```text
 KamuDemirbasTakip_DVD/
+├── KamuDemirbasTakip.exe   (Python ve Node.js gerektirmeyen tek tıkla çalıştırılabilir paket)
+├── kurulum.bat
+├── kurulum.ps1
+├── baslat.bat
+├── exe_olustur.bat
+├── exe_olustur.ps1
+├── KamuDemirbasTakip.spec
+├── README.md
 ├── database/
 │   ├── 01_Create_Database_And_Tables.sql
 │   ├── 02_Triggers.sql
 │   ├── 03_Stored_Procedures.sql
 │   ├── 04_Seed_Data.sql
 │   ├── ornek_import_demirbas.csv
+│   ├── ornek_import_demirbas.txt
 │   └── ornek_import_demirbas.xlsx
 ├── backend/
 │   ├── main.py
+│   ├── exe_launcher.py
 │   ├── db.py
 │   ├── auth.py
 │   ├── requirements.txt
@@ -180,6 +193,7 @@ KamuDemirbasTakip_DVD/
 │   ├── .env
 │   ├── .env.example
 │   ├── README.md
+│   ├── dist/               (Node.js olmayan bilgisayarlarda doğrudan çalışması için ~400 KB hazır derleme)
 │   └── src/
 │       ├── main.jsx
 │       ├── App.jsx
@@ -189,6 +203,7 @@ KamuDemirbasTakip_DVD/
 │       ├── components/ (Layout.jsx, StatusBadge.jsx, ConfirmModal.jsx)
 │       └── pages/ (11 adet sayfa bileşeni)
 ├── docs/
+│   ├── ER_DIYAGRAMI_VE_VERITABANI_SEMASI.md
 │   ├── MULAKAT_VE_SQL_REHBERI.md
 │   └── KURULUM_VE_DVD_TESLIM_REHBERI.md
 └── rapor/
@@ -203,8 +218,8 @@ DVD yazımından önce aşağıdaki klasörleri **kesinlikle hariç tutun**:
 
 - `backend\.venv\` *(Python sanal ortamı — yüzlerce MB yer kaplar ve makineye özel ikili dosyalar içerir; hedef bilgisayarda `pip install -r requirements.txt` ile yeniden kurulur)*
 - `backend\__pycache__\` ve `backend\routers\__pycache__\` *(otomatik derlenen geçici `.pyc` dosyaları)*
-- `frontend\node_modules\` *(binlerce küçük dosya nedeniyle DVD yazımını çok yavaşlatır/bozabilir; hedef bilgisayarda `npm install` ile yeniden kurulur)*
-- `frontend\dist\` *(isteğe bağlı geçici üretim derlemesi — kaynak koddan `npm run build` ile yeniden üretilir)*
+- `frontend\node_modules\` *(binlerce küçük dosya nedeniyle DVD yazımını çok yavaşlatır/bozabilir; kesinlikle hariç tutulmalıdır)*
+- **İpucu (`frontend\dist\`):** Yaklaşık 400 KB boyutundaki `frontend\dist\` klasörünü DVD'de **tutmanız önerilir**; böylece hocanın bilgisayarında Node.js yüklü olmasa bile uygulama doğrudan FastAPI (`http://localhost:8000`) üzerinden tek tıkla açılır.
 
 ---
 
@@ -226,7 +241,7 @@ Teslim edilecek yazılı proje raporunda aşağıdaki bölümlerin ve ekran gör
 ### 2.4. Teslim Öncesi Son Kontrol Listesi
 
 - [ ] DVD yazdırıldıktan sonra **farklı bir sürücüde veya başka bir bilgisayarda** tüm klasörlerin eksiksiz açılıp okunabildiği test edildi.
-- [ ] DVD içinde `.venv`, `node_modules`, `__pycache__` ve `dist` klasörlerinin bulunmadığı doğrulandı.
+- [ ] DVD içinde `.venv`, `node_modules` ve `__pycache__` klasörlerinin bulunmadığı, hafif `frontend\dist` derlemesinin ise hazır olduğu doğrulandı.
 - [ ] `database\01..04` betikleri temiz bir veritabanında sırayla hatasız çalıştırılıp doğrulandı.
 - [ ] `rapor/` klasörüne basılı teslim edilecek raporun güncel PDF/Word kopyası eklendi.
 - [ ] Tüm grup üyeleri hem SQL Server nesnelerini (`01..04`) hem de FastAPI (`backend/`) ve React (`frontend/`) akışlarını anlatabilecek şekilde pratik yaptı.

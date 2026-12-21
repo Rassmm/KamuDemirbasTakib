@@ -5,7 +5,7 @@ Bu dizin, FastAPI REST API (`http://localhost:8000`) ile çalışan React, Vite,
 ## 1. Bağımlılıkların Kurulumu
 
 ```powershell
-cd c:\Users\Rasim\OneDrive\Desktop\ZeroToHero\frontend
+cd frontend
 npm install
 ```
 
@@ -27,4 +27,4 @@ VITE_API_BASE_URL=http://localhost:8000
 
 ## 4. Not
 
-Arayüzün tam çalışabilmesi için `/backend` FastAPI sunucusunun `http://localhost:8000` adresinde çalışıyor olması gerekir.
+Arayüzün tam çalışabilmesi için `/backend` FastAPI sunucusunun `http://localhost:8000` adresinde çalışıyor olması gerekir. Üretim derlemesi (`frontend/dist`) hazır olduğunda Node.js çalıştırmadan doğrudan `http://localhost:8000` üzerinden de erişilebilir.

@@ -626,7 +626,7 @@ export default function DemirbasPage() {
                   {(() => {
                     const durumLocked = Boolean(
                       editingItem &&
-                        (editingItem.AktifZimmetID || editingItem.Durum === "Arizali")
+                        (editingItem.AktifZimmetID || editingItem.AcikBakimID)
                     );
                     return (
                       <>
@@ -639,18 +639,20 @@ export default function DemirbasPage() {
                           className="gov-input"
                         >
                           <option value="Depoda">Depoda</option>
-                          {durumLocked && formData.Durum === "Zimmetli" && (
+                          {formData.Durum === "Zimmetli" && (
                             <option value="Zimmetli">Zimmetli</option>
                           )}
-                          <option value="Arizali">Arızalı</option>
+                          {formData.Durum === "Arizali" && (
+                            <option value="Arizali">Arızalı</option>
+                          )}
                           <option value="Hurda">Hurda</option>
                         </select>
                         <p className="mt-1 text-[11px] text-slate-500">
                           {durumLocked
                             ? "Aktif zimmeti veya açık bakımı olan demirbaşın durumu bu ekrandan değiştirilemez; Zimmet veya Bakım ekranını kullanınız."
                             : !editingItem
-                            ? "Yeni demirbaş doğrudan 'Zimmetli' eklenemez; önce 'Depoda' kaydedip Zimmet İşlemleri ekranından zimmetleyiniz."
-                            : "Zimmetli durumuna geçiş yalnızca Zimmet İşlemleri ekranından yapılabilir."}
+                            ? "Yeni demirbaş 'Depoda' veya 'Hurda' eklenebilir; zimmet ve arıza geçişleri ilgili işlem ekranlarından tetikleyicilerle yönetilir."
+                            : "Zimmetli ve Arızalı durum geçişleri Zimmet İşlemleri ile Bakım / Arıza Takibi ekranlarından otomatik yönetilir."}
                         </p>
                       </>
                     );

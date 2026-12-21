@@ -16,7 +16,7 @@ import {
 import ConfirmModal from "../components/ConfirmModal.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
-import { api, getApiErrorMessage } from "../services/api.js";
+import { api, getApiErrorMessage, matchesTurkishSearch } from "../services/api.js";
 
 const TABS = [
   { id: "birimler", label: "Birimler", Icon: Building2, endpoint: "/api/birimler", idKey: "BirimID" },
@@ -83,12 +83,12 @@ export default function TanimlarPage() {
   const currentRows = dataMap[activeTab] || [];
 
   const filteredRows = useMemo(() => {
-    const q = arama.trim().toLocaleLowerCase("tr-TR");
+    const q = arama.trim();
     if (!q) return currentRows;
     return currentRows.filter((row) =>
       Object.values(row)
         .filter((v) => v !== null && v !== undefined)
-        .some((v) => String(v).toLocaleLowerCase("tr-TR").includes(q))
+        .some((v) => matchesTurkishSearch(v, q))
     );
   }, [currentRows, arama]);
 

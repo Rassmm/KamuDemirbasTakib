@@ -12,12 +12,30 @@ from decimal import Decimal
 import os
 from pathlib import Path
 import re
+import sys
 from typing import Any, Generator, Optional
 
 from dotenv import load_dotenv
 import pyodbc
 
-load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+
+def load_app_dotenv() -> None:
+    """Normal veya PyInstaller (.exe) çalışma moduna göre .env dosyasını yükler."""
+    candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidates.append(exe_dir / ".env")
+        candidates.append(exe_dir / "backend" / ".env")
+    else:
+        candidates.append(Path(__file__).resolve().parent / ".env")
+
+    for env_path in candidates:
+        if env_path.is_file():
+            load_dotenv(env_path, override=False)
+            break
+
+
+load_app_dotenv()
 
 _IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _ODBC_PREFIX_RE = re.compile(r"(?:\[Microsoft\]\[ODBC[^\]]*\]\[SQL Server\]|\[Microsoft\]\[ODBC[^\]]*\])")

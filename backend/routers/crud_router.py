@@ -37,6 +37,11 @@ router = APIRouter(prefix="/api", tags=["Temel Kayıtlar ve İşlemler"])
 
 ALLOWED_DEMIRBAS_DURUMLARI = {"Depoda", "Zimmetli", "Arizali", "Hurda"}
 _ERR_CODE_RE = re.compile(r"\((\d+)\)")
+_TR_ASCII_TABLE = str.maketrans("çÇğĞıİöÖşŞüÜ", "cCgGiIoOsSuU")
+
+
+def _fold_turkish_ascii(value: str) -> str:
+    return value.translate(_TR_ASCII_TABLE)
 
 
 def _get_sql_error_codes(exc: Exception) -> set[int]:
@@ -411,13 +416,20 @@ SELECT
     z.PersonelID AS ZimmetliPersonelID,
     p.SicilNo AS ZimmetliSicilNo,
     (p.Ad + N' ' + p.Soyad) AS ZimmetliPersonel,
-    b.BirimAdi AS ZimmetliBirim
+    b.BirimAdi AS ZimmetliBirim,
+    ob.BakimID AS AcikBakimID
 FROM dbo.DEMIRBAS AS d
 INNER JOIN dbo.KATEGORI AS k ON d.KategoriID = k.KategoriID
 INNER JOIN dbo.TEDARIKCI AS t ON d.TedarikciID = t.TedarikciID
 LEFT JOIN dbo.ZIMMET AS z ON z.DemirbasID = d.DemirbasID AND z.IadeTarihi IS NULL
 LEFT JOIN dbo.PERSONEL AS p ON z.PersonelID = p.PersonelID
 LEFT JOIN dbo.BIRIM AS b ON p.BirimID = b.BirimID
+OUTER APPLY (
+    SELECT TOP 1 ba.BakimID
+    FROM dbo.BAKIM_ARIZA AS ba
+    WHERE ba.DemirbasID = d.DemirbasID AND ba.BitisTarihi IS NULL
+    ORDER BY ba.BakimID DESC
+) AS ob
 """
 
 _ZIMMET_SELECT_SQL = """
@@ -1311,16 +1323,22 @@ def list_demirbaslar(
     params: list[Any] = []
 
     if arama is not None and arama.strip() != "":
-        kalip = f"%{arama.strip()}%"
+        temiz_arama = arama.strip()
+        kalip = f"%{temiz_arama}%"
+        kalip_ascii = f"%{_fold_turkish_ascii(temiz_arama)}%"
         conditions.append(
             "("
             "d.DemirbasAdi COLLATE Turkish_CI_AI LIKE ? "
             "OR d.BarkodNo COLLATE Turkish_CI_AI LIKE ? "
             "OR d.SeriNo COLLATE Turkish_CI_AI LIKE ? "
-            "OR ISNULL(d.MarkaModel, N'') COLLATE Turkish_CI_AI LIKE ?"
+            "OR ISNULL(d.MarkaModel, N'') COLLATE Turkish_CI_AI LIKE ? "
+            "OR TRANSLATE(d.DemirbasAdi COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI LIKE ? "
+            "OR TRANSLATE(d.BarkodNo COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI LIKE ? "
+            "OR TRANSLATE(d.SeriNo COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI LIKE ? "
+            "OR TRANSLATE(ISNULL(d.MarkaModel, N'') COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI LIKE ?"
             ")"
         )
-        params.extend([kalip, kalip, kalip, kalip])
+        params.extend([kalip, kalip, kalip, kalip, kalip_ascii, kalip_ascii, kalip_ascii, kalip_ascii])
 
     if durum is not None and durum.strip() != "":
         conditions.append("d.Durum = ?")
@@ -1375,6 +1393,14 @@ def create_demirbas(
             detail=(
                 "Yeni demirbaş doğrudan 'Zimmetli' olarak eklenemez. "
                 "Önce 'Depoda' olarak ekleyip Zimmet İşlemleri ekranından zimmetleyiniz."
+            ),
+        )
+    if payload.Durum == "Arizali":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Yeni demirbaş doğrudan 'Arızalı' olarak eklenemez. "
+                "Önce 'Depoda' olarak ekleyip Bakım / Arıza Takibi ekranından arıza kaydı açınız."
             ),
         )
     try:
@@ -1437,11 +1463,13 @@ def update_demirbas(
                 "SELECT DemirbasID, Durum FROM dbo.DEMIRBAS WHERE DemirbasID = ?;",
                 (demirbas_id,),
             )
-            if cursor.fetchone() is None:
+            existing_dmb = cursor.fetchone()
+            if existing_dmb is None:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Güncellenecek demirbaş bulunamadı.",
                 )
+            existing_durum = str(existing_dmb[1] or "")
 
             cursor.execute(
                 "SELECT COUNT(*) FROM dbo.ZIMMET WHERE DemirbasID = ? AND IadeTarihi IS NULL;",
@@ -1471,12 +1499,20 @@ def update_demirbas(
                         "Önce Bakım / Arıza Takibi ekranından bakımı kapatınız."
                     ),
                 )
-            if aktif_zimmet == 0 and payload.Durum == "Zimmetli":
+            if aktif_zimmet == 0 and payload.Durum == "Zimmetli" and existing_durum != "Zimmetli":
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=(
                         "Aktif zimmet kaydı olmayan demirbaşın durumu doğrudan 'Zimmetli' yapılamaz. "
                         "Zimmet İşlemleri ekranından zimmet veriniz."
+                    ),
+                )
+            if acik_bakim == 0 and payload.Durum == "Arizali" and existing_durum != "Arizali":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        "Açık bakım/arıza kaydı olmayan demirbaşın durumu doğrudan 'Arızalı' yapılamaz. "
+                        "Bakım / Arıza Takibi ekranından arıza kaydı açınız."
                     ),
                 )
 
@@ -1561,13 +1597,27 @@ def delete_demirbas(
                 )
 
             cursor.execute(
+                "SELECT COUNT(*) FROM dbo.BAKIM_ARIZA WHERE DemirbasID = ? AND BitisTarihi IS NULL;",
+                (demirbas_id,),
+            )
+            acik_bakim_sayisi = int(cursor.fetchone()[0])
+            if acik_bakim_sayisi > 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        "Bu demirbaş için devam eden açık bakım/arıza kaydı bulunmaktadır. "
+                        "Silmeden önce Bakım / Arıza Takibi ekranından bakımı kapatınız."
+                    ),
+                )
+
+            cursor.execute(
                 "SELECT COUNT(*) FROM dbo.ZIMMET WHERE DemirbasID = ? AND IadeTarihi IS NOT NULL;",
                 (demirbas_id,),
             )
             gecmis_zimmet_sayisi = int(cursor.fetchone()[0])
 
             cursor.execute(
-                "SELECT COUNT(*) FROM dbo.BAKIM_ARIZA WHERE DemirbasID = ?;",
+                "SELECT COUNT(*) FROM dbo.BAKIM_ARIZA WHERE DemirbasID = ? AND BitisTarihi IS NOT NULL;",
                 (demirbas_id,),
             )
             bakim_sayisi = int(cursor.fetchone()[0])
@@ -1587,7 +1637,7 @@ def delete_demirbas(
                     (demirbas_id,),
                 )
                 cursor.execute(
-                    "DELETE FROM dbo.BAKIM_ARIZA WHERE DemirbasID = ?;",
+                    "DELETE FROM dbo.BAKIM_ARIZA WHERE DemirbasID = ? AND BitisTarihi IS NOT NULL;",
                     (demirbas_id,),
                 )
 

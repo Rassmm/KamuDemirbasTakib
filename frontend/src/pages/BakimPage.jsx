@@ -20,6 +20,7 @@ import {
   formatCurrency,
   formatDate,
   getApiErrorMessage,
+  matchesTurkishSearch,
 } from "../services/api.js";
 
 const getTodayIso = () => {
@@ -81,12 +82,12 @@ export default function BakimPage() {
   }, [fetchData]);
 
   const filteredBakimlar = useMemo(() => {
-    const q = arama.trim().toLocaleLowerCase("tr-TR");
+    const q = arama.trim();
     if (!q) return bakimlar;
     return bakimlar.filter((b) =>
       [b.BarkodNo, b.DemirbasAdi, b.MarkaModel, b.KategoriAdi, b.YapilanIslem]
         .filter(Boolean)
-        .some((val) => String(val).toLocaleLowerCase("tr-TR").includes(q))
+        .some((val) => matchesTurkishSearch(val, q))
     );
   }, [bakimlar, arama]);
 

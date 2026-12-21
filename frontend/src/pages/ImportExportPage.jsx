@@ -64,7 +64,7 @@ export default function ImportExportPage() {
   const handleImportSubmit = async (e) => {
     e.preventDefault();
     if (!selectedFile) {
-      toast.warning("Lütfen önce bir .csv veya .xlsx dosyası seçiniz.");
+      toast.warning("Lütfen önce bir .txt, .csv veya .xlsx dosyası seçiniz.");
       return;
     }
 
@@ -110,7 +110,7 @@ export default function ImportExportPage() {
       <div>
         <h2 className="text-lg font-bold text-[#0F294A]">Veri İçe / Dışa Aktarım Merkezi</h2>
         <p className="text-xs text-slate-500">
-          Demirbaş ve Personel tablolarını CSV / Excel (.xlsx) olarak indirin veya toplu veri yükleyin
+          Demirbaş ve Personel tablolarını TXT / CSV / Excel (.xlsx) olarak indirin veya toplu veri yükleyin
         </p>
       </div>
 
@@ -121,7 +121,7 @@ export default function ImportExportPage() {
           <div>
             <h3 className="text-sm font-bold text-[#0F294A]">Dışa Aktarım (Export)</h3>
             <p className="text-xs text-slate-500">
-              Mevcut veritabanı kayıtlarını UTF-8 BOM CSV veya Excel (.xlsx) formatında indirin
+              Mevcut veritabanı kayıtlarını UTF-8 TXT, CSV veya Excel (.xlsx) formatında indirin
             </p>
           </div>
         </div>
@@ -155,6 +155,21 @@ export default function ImportExportPage() {
                 <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
               </div>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleExport(item.key, "txt")}
+                  disabled={!canRead || exportingKey !== ""}
+                  title={!canRead ? "Bu işlem için Okuma yetkiniz yok" : "TXT indir"}
+                  className="gov-btn-secondary text-xs py-1.5"
+                >
+                  {exportingKey === `${item.key}_txt` ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5 text-slate-700" />
+                  )}
+                  <span>TXT İndir</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => handleExport(item.key, "csv")}
@@ -197,7 +212,7 @@ export default function ImportExportPage() {
           <div>
             <h3 className="text-sm font-bold text-[#0F294A]">Toplu Veri İçe Aktarımı (Import)</h3>
             <p className="text-xs text-slate-500">
-              CSV veya Excel dosyası yükleyerek satır bazlı doğrulamayla veritabanına kalıcı kayıt ekleyin
+              TXT, CSV veya Excel dosyası yükleyerek satır bazlı doğrulamayla veritabanına kalıcı kayıt ekleyin
             </p>
           </div>
         </div>
@@ -228,11 +243,11 @@ export default function ImportExportPage() {
             </div>
 
             <div>
-              <label className="gov-label">Dosya Seçimi (.csv veya .xlsx)</label>
+              <label className="gov-label">Dosya Seçimi (.txt, .csv veya .xlsx)</label>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.xlsx"
+                accept=".txt,.csv,.xlsx"
                 disabled={!canCreate || importing}
                 onChange={handleFileChange}
                 className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200 disabled:opacity-50"

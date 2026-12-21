@@ -262,10 +262,11 @@ VALUES
     ('2023-11-01', '2023-11-14', 3200.00, N'A3 fotokopi makinesi drum ünitesi ve kağıt besleme merdanesi değişti.', @Dmb13);
 
 -- 9b. Devam eden açık bakım/arıza kayıtları (13 ve 14 numaralı demirbaşlar -> Trigger Arizali yapar)
+-- Sunum/test tarihinden bağımsız olarak CK_BAKIM_ARIZA_BitisTarihi kısıtını korumak için dinamik geçmiş tarih kullanılır.
 INSERT INTO dbo.BAKIM_ARIZA (ArizaTarihi, BitisTarihi, Maliyet, YapilanIslem, DemirbasID)
 VALUES
-    ('2026-11-10', NULL, 1450.00, N'Fuser ünitesi ısıtma hatası nedeniyle yetkili servis incelemesinde.', @Dmb13),
-    ('2026-12-01', NULL, 2100.00, N'Güç kaynağı (PSU) yedek modül arızası giderilmek üzere serviste.',  @Dmb14);
+    (DATEADD(DAY, -14, CAST(GETDATE() AS DATE)), NULL, 1450.00, N'Fuser ünitesi ısıtma hatası nedeniyle yetkili servis incelemesinde.', @Dmb13),
+    (DATEADD(DAY, -5,  CAST(GETDATE() AS DATE)), NULL, 2100.00, N'Güç kaynağı (PSU) yedek modül arızası giderilmek üzere serviste.',  @Dmb14);
 
 /*
 --------------------------------------------------------------------------------

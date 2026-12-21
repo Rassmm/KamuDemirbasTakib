@@ -30,8 +30,13 @@ except ImportError:
 router = APIRouter(prefix="/api/veri", tags=["Veri İçe/Dışa Aktarım"])
 
 ALLOWED_TABLES = {"demirbas", "personel"}
-ALLOWED_FORMATS = {"csv", "xlsx"}
+ALLOWED_FORMATS = {"csv", "xlsx", "txt"}
 ALLOWED_DEMIRBAS_DURUMLARI = {"Depoda", "Zimmetli", "Arizali", "Hurda"}
+_TR_ASCII_TABLE = str.maketrans("çÇğĞıİöÖşŞüÜ", "cCgGiIoOsSuU")
+
+
+def _fold_turkish_ascii(value: str) -> str:
+    return value.translate(_TR_ASCII_TABLE)
 
 _HEADER_ALIAS_MAP = {
     "barkodno": "BarkodNo",
@@ -210,19 +215,25 @@ def _detect_csv_delimiter(text: str) -> str:
     if not first_line:
         return ","
     try:
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;")
-        if dialect.delimiter in {",", ";"}:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
+        if dialect.delimiter in {",", ";", "\t"}:
             return dialect.delimiter
     except csv.Error:
         pass
-    return ";" if first_line.count(";") > first_line.count(",") else ","
+    counts = {
+        "\t": first_line.count("\t"),
+        ";": first_line.count(";"),
+        ",": first_line.count(","),
+    }
+    best = max(counts, key=counts.get)
+    return best if counts[best] > 0 else ","
 
 
 def _read_uploaded_rows(file_ext: str, raw_bytes: bytes) -> list[tuple[int, dict[str, Any]]]:
-    """CSV veya XLSX dosyasından (satır_numarası, normalize_sözlük) listesi okur."""
+    """TXT, CSV veya XLSX dosyasından (satır_numarası, normalize_sözlük) listesi okur."""
     rows_with_index: list[tuple[int, dict[str, Any]]] = []
 
-    if file_ext == ".csv":
+    if file_ext in {".csv", ".txt"}:
         text = _decode_csv_bytes(raw_bytes)
         delimiter = _detect_csv_delimiter(text)
         reader = csv.reader(StringIO(text), delimiter=delimiter)
@@ -288,9 +299,15 @@ def _resolve_kategori_id(cursor: pyodbc.Cursor, row: dict[str, Any]) -> int:
 
     kat_adi = _cell_to_str(row.get("KategoriAdi"))
     if kat_adi is not None:
+        kat_ascii = _fold_turkish_ascii(kat_adi)
         cursor.execute(
-            "SELECT KategoriID FROM dbo.KATEGORI WHERE KategoriAdi COLLATE Turkish_CI_AI = ?;",
-            (kat_adi,),
+            """
+            SELECT KategoriID
+            FROM dbo.KATEGORI
+            WHERE KategoriAdi COLLATE Turkish_CI_AI = ?
+               OR TRANSLATE(KategoriAdi COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI = ?;
+            """,
+            (kat_adi, kat_ascii),
         )
         found = cursor.fetchone()
         if found is None:
@@ -327,9 +344,15 @@ def _resolve_tedarikci_id(cursor: pyodbc.Cursor, row: dict[str, Any]) -> int:
 
     firma_adi = _cell_to_str(row.get("FirmaAdi"))
     if firma_adi is not None:
+        firma_ascii = _fold_turkish_ascii(firma_adi)
         cursor.execute(
-            "SELECT TedarikciID FROM dbo.TEDARIKCI WHERE FirmaAdi COLLATE Turkish_CI_AI = ?;",
-            (firma_adi,),
+            """
+            SELECT TedarikciID
+            FROM dbo.TEDARIKCI
+            WHERE FirmaAdi COLLATE Turkish_CI_AI = ?
+               OR TRANSLATE(FirmaAdi COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI = ?;
+            """,
+            (firma_adi, firma_ascii),
         )
         found = cursor.fetchone()
         if found is None:
@@ -354,9 +377,15 @@ def _resolve_birim_id(cursor: pyodbc.Cursor, row: dict[str, Any]) -> int:
 
     birim_adi = _cell_to_str(row.get("BirimAdi"))
     if birim_adi is not None:
+        birim_ascii = _fold_turkish_ascii(birim_adi)
         cursor.execute(
-            "SELECT BirimID FROM dbo.BIRIM WHERE BirimAdi COLLATE Turkish_CI_AI = ?;",
-            (birim_adi,),
+            """
+            SELECT BirimID
+            FROM dbo.BIRIM
+            WHERE BirimAdi COLLATE Turkish_CI_AI = ?
+               OR TRANSLATE(BirimAdi COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI = ?;
+            """,
+            (birim_adi, birim_ascii),
         )
         found = cursor.fetchone()
         if found is None:
@@ -384,7 +413,7 @@ def export_data(
     if fmt_norm not in ALLOWED_FORMATS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Geçersiz dosya formatı. İzin verilen formatlar: csv, xlsx.",
+            detail="Geçersiz dosya formatı. İzin verilen formatlar: txt, csv, xlsx.",
         )
 
     if tablo_norm == "demirbas":
@@ -435,21 +464,27 @@ def export_data(
             detail=extract_sql_error_message(exc),
         ) from exc
 
-    if fmt_norm == "csv":
+    if fmt_norm in {"csv", "txt"}:
         text_buf = StringIO()
-        writer = csv.writer(text_buf, lineterminator="\r\n")
+        delim = "\t" if fmt_norm == "txt" else ","
+        writer = csv.writer(text_buf, delimiter=delim, lineterminator="\r\n")
         if headers:
             writer.writerow(headers)
         for row in rows:
             writer.writerow(
                 ["" if row.get(h) is None else row.get(h) for h in headers]
             )
-        csv_bytes = BytesIO(text_buf.getvalue().encode("utf-8-sig"))
-        csv_bytes.seek(0)
+        out_bytes = BytesIO(text_buf.getvalue().encode("utf-8-sig"))
+        out_bytes.seek(0)
+        media = (
+            "text/plain; charset=utf-8"
+            if fmt_norm == "txt"
+            else "text/csv; charset=utf-8"
+        )
         return StreamingResponse(
-            csv_bytes,
-            media_type="text/csv; charset=utf-8",
-            headers={"Content-Disposition": f'attachment; filename="{tablo_norm}.csv"'},
+            out_bytes,
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{tablo_norm}.{fmt_norm}"'},
         )
 
     # fmt_norm == "xlsx"
@@ -514,10 +549,10 @@ async def import_data(
 
     filename = file.filename or ""
     ext = Path(filename).suffix.lower()
-    if ext not in {".csv", ".xlsx"}:
+    if ext not in {".csv", ".xlsx", ".txt"}:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Yalnızca .csv veya .xlsx uzantılı dosyalar içe aktarılabilir.",
+            detail="Yalnızca .txt, .csv veya .xlsx uzantılı dosyalar içe aktarılabilir.",
         )
 
     raw_bytes = await file.read()

@@ -1,0 +1,4 @@
+BarkodNo	DemirbasAdi	MarkaModel	SeriNo	AlimTarihi	AlimFiyati	Durum	KategoriAdi	VergiNo
+DMB-IMP-0007	Kurumsal Evrak İmha Makinesi	Rexel Momentum X415	SN-IMP-2026-0007	2026-06-22	14800.00	Depoda	Yazıcı ve Çevre Birimleri	2345678901
+DMB-IMP-0008	Kesintisiz Güç Kaynağı (UPS) 3kVA	APC Smart-UPS SRT 3000VA	SN-IMP-2026-0008	2026-06-25	46500.00	Depoda	Bilgisayar ve Donanım	1234567890
+DMB-IMP-0009	Misafir Bekleme Koltuğu İkili	Bürosit Lobi Deri İkili	SN-IMP-2026-0009	2026-06-28	13900.00	Depoda	Ofis Mobilyası	4567890123

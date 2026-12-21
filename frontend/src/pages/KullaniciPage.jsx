@@ -75,7 +75,7 @@ export default function KullaniciPage() {
     String(row?.KullaniciAdi || "").toLowerCase() === "admin";
 
   const handleTogglePermission = async (row, permKey) => {
-    if (isMainAdminRow(row)) return;
+    if (isMainAdminRow(row) || row?.Rol === "Admin") return;
 
     const cellKey = `${row.KullaniciID}_${permKey}`;
     setUpdatingCell(cellKey);
@@ -321,12 +321,14 @@ export default function KullaniciPage() {
                               ) : (
                                 <input
                                   type="checkbox"
-                                  checked={Boolean(row[key])}
-                                  disabled={lockedAdmin || updatingCell !== ""}
+                                  checked={Boolean(row.Rol === "Admin" ? true : row[key])}
+                                  disabled={lockedAdmin || row.Rol === "Admin" || updatingCell !== ""}
                                   onChange={() => handleTogglePermission(row, key)}
                                   title={
                                     lockedAdmin
                                       ? "Ana Admin yetkileri değiştirilemez"
+                                      : row.Rol === "Admin"
+                                      ? "Admin rolündeki kullanıcılar otomatik olarak tüm yetkilere sahiptir"
                                       : `${row.KullaniciAdi} - ${label} yetkisini değiştir`
                                   }
                                   className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"

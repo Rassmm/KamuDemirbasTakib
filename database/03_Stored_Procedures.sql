@@ -10,8 +10,11 @@ silinmiş demirbaş denetim raporlarını üreten saf T-SQL saklı yordamların�
 oluşturur veya günceller.
 
 Genel Kurallar:
-- Tüm metin aramalarında Türkçe karakter ve aksan duyarsızlığı için
-  COLLATE Turkish_CI_AI kullanılmıştır.
+- Tüm metin aramalarında hem Türkçe büyük/küçük harf duyarsızlığı için
+  COLLATE Turkish_CI_AI hem de klavyeden ASCII yazılan Türkçe harflerin
+  (ç/c, ğ/g, ı/i, İ/i, ö/o, ş/s, ü/u — örn. 'yilmaz' -> 'Yılmaz', 'sahin' -> 'Şahin')
+  eşleşmesi için TRANSLATE(... COLLATE Turkish_CS_AS, ...) COLLATE Latin1_General_CI_AI
+  birlikte kullanılmıştır.
 - Metin parametrelerinde NULL veya yalnızca boşluk içeren değerler filtre yok
   olarak değerlendirilir.
 ================================================================================
@@ -36,6 +39,13 @@ CREATE OR ALTER PROCEDURE dbo.SP_Rapor_PersonelZimmetAra
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @AdTrim    NVARCHAR(50)  = LTRIM(RTRIM(@Ad));
+    DECLARE @SoyadTrim NVARCHAR(50)  = LTRIM(RTRIM(@Soyad));
+    DECLARE @SicilTrim NVARCHAR(20)  = LTRIM(RTRIM(@SicilNo));
+    DECLARE @AdAscii    NVARCHAR(50) = TRANSLATE(ISNULL(@AdTrim, N'') COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU');
+    DECLARE @SoyadAscii NVARCHAR(50) = TRANSLATE(ISNULL(@SoyadTrim, N'') COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU');
+    DECLARE @SicilAscii NVARCHAR(20) = TRANSLATE(ISNULL(@SicilTrim, N'') COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU');
 
     SELECT
         z.ZimmetID,
@@ -75,20 +85,28 @@ BEGIN
     INNER JOIN dbo.KULLANICI AS kul
         ON z.IslemYapanKullaniciID = kul.KullaniciID
     WHERE (
-              @Ad IS NULL
-              OR LTRIM(RTRIM(@Ad)) = N''
-              OR p.Ad COLLATE Turkish_CI_AI LIKE N'%' + LTRIM(RTRIM(@Ad)) + N'%'
-              OR (p.Ad + N' ' + p.Soyad) COLLATE Turkish_CI_AI LIKE N'%' + LTRIM(RTRIM(@Ad)) + N'%'
+              @AdTrim IS NULL
+              OR @AdTrim = N''
+              OR p.Ad COLLATE Turkish_CI_AI LIKE N'%' + @AdTrim + N'%'
+              OR (p.Ad + N' ' + p.Soyad) COLLATE Turkish_CI_AI LIKE N'%' + @AdTrim + N'%'
+              OR TRANSLATE(p.Ad COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI
+                 LIKE N'%' + (@AdAscii COLLATE Latin1_General_CI_AI) + N'%'
+              OR TRANSLATE((p.Ad + N' ' + p.Soyad) COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI
+                 LIKE N'%' + (@AdAscii COLLATE Latin1_General_CI_AI) + N'%'
           )
       AND (
-              @Soyad IS NULL
-              OR LTRIM(RTRIM(@Soyad)) = N''
-              OR p.Soyad COLLATE Turkish_CI_AI LIKE N'%' + LTRIM(RTRIM(@Soyad)) + N'%'
+              @SoyadTrim IS NULL
+              OR @SoyadTrim = N''
+              OR p.Soyad COLLATE Turkish_CI_AI LIKE N'%' + @SoyadTrim + N'%'
+              OR TRANSLATE(p.Soyad COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI
+                 LIKE N'%' + (@SoyadAscii COLLATE Latin1_General_CI_AI) + N'%'
           )
       AND (
-              @SicilNo IS NULL
-              OR LTRIM(RTRIM(@SicilNo)) = N''
-              OR p.SicilNo COLLATE Turkish_CI_AI LIKE N'%' + LTRIM(RTRIM(@SicilNo)) + N'%'
+              @SicilTrim IS NULL
+              OR @SicilTrim = N''
+              OR p.SicilNo COLLATE Turkish_CI_AI LIKE N'%' + @SicilTrim + N'%'
+              OR TRANSLATE(p.SicilNo COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI
+                 LIKE N'%' + (@SicilAscii COLLATE Latin1_General_CI_AI) + N'%'
           )
       AND (@BirimID IS NULL OR p.BirimID = @BirimID)
     ORDER BY z.ZimmetTarihi DESC, z.ZimmetID DESC;
@@ -112,6 +130,11 @@ CREATE OR ALTER PROCEDURE dbo.SP_Rapor_DemirbasFiltrele
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @AdiTrim    NVARCHAR(150) = LTRIM(RTRIM(@DemirbasAdi));
+    DECLARE @BarkodTrim NVARCHAR(50)  = LTRIM(RTRIM(@BarkodNo));
+    DECLARE @AdiAscii    NVARCHAR(150) = TRANSLATE(ISNULL(@AdiTrim, N'') COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU');
+    DECLARE @BarkodAscii NVARCHAR(50)  = TRANSLATE(ISNULL(@BarkodTrim, N'') COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU');
 
     SELECT
         d.DemirbasID,
@@ -146,14 +169,18 @@ BEGIN
     LEFT JOIN dbo.BIRIM AS b
         ON p.BirimID = b.BirimID
     WHERE (
-              @DemirbasAdi IS NULL
-              OR LTRIM(RTRIM(@DemirbasAdi)) = N''
-              OR d.DemirbasAdi COLLATE Turkish_CI_AI LIKE N'%' + LTRIM(RTRIM(@DemirbasAdi)) + N'%'
+              @AdiTrim IS NULL
+              OR @AdiTrim = N''
+              OR d.DemirbasAdi COLLATE Turkish_CI_AI LIKE N'%' + @AdiTrim + N'%'
+              OR TRANSLATE(d.DemirbasAdi COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI
+                 LIKE N'%' + (@AdiAscii COLLATE Latin1_General_CI_AI) + N'%'
           )
       AND (
-              @BarkodNo IS NULL
-              OR LTRIM(RTRIM(@BarkodNo)) = N''
-              OR d.BarkodNo COLLATE Turkish_CI_AI LIKE N'%' + LTRIM(RTRIM(@BarkodNo)) + N'%'
+              @BarkodTrim IS NULL
+              OR @BarkodTrim = N''
+              OR d.BarkodNo COLLATE Turkish_CI_AI LIKE N'%' + @BarkodTrim + N'%'
+              OR TRANSLATE(d.BarkodNo COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI
+                 LIKE N'%' + (@BarkodAscii COLLATE Latin1_General_CI_AI) + N'%'
           )
       AND (@KategoriID IS NULL OR d.KategoriID = @KategoriID)
       AND (@TedarikciID IS NULL OR d.TedarikciID = @TedarikciID)
@@ -288,6 +315,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    DECLARE @SilenTrim  NVARCHAR(128) = LTRIM(RTRIM(@SilenKullanici));
+    DECLARE @SilenAscii NVARCHAR(128) = TRANSLATE(ISNULL(@SilenTrim, N'') COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU');
+
     SELECT
         s.ArsivID,
         s.DemirbasID,
@@ -299,9 +329,11 @@ BEGIN
     WHERE (@BaslangicTarihi IS NULL OR s.SilinmeTarihi >= CAST(@BaslangicTarihi AS DATETIME))
       AND (@BitisTarihi IS NULL OR s.SilinmeTarihi < DATEADD(DAY, 1, CAST(@BitisTarihi AS DATETIME)))
       AND (
-              @SilenKullanici IS NULL
-              OR LTRIM(RTRIM(@SilenKullanici)) = N''
-              OR s.SilenKullanici COLLATE Turkish_CI_AI LIKE N'%' + LTRIM(RTRIM(@SilenKullanici)) + N'%'
+              @SilenTrim IS NULL
+              OR @SilenTrim = N''
+              OR s.SilenKullanici COLLATE Turkish_CI_AI LIKE N'%' + @SilenTrim + N'%'
+              OR TRANSLATE(s.SilenKullanici COLLATE Turkish_CS_AS, N'çÇğĞıİöÖşŞüÜ', N'cCgGiIoOsSuU') COLLATE Latin1_General_CI_AI
+                 LIKE N'%' + (@SilenAscii COLLATE Latin1_General_CI_AI) + N'%'
           )
     ORDER BY s.SilinmeTarihi DESC, s.ArsivID DESC;
 END;

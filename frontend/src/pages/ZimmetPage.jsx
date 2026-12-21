@@ -16,7 +16,7 @@ import ConfirmModal from "../components/ConfirmModal.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
-import { api, formatDate, getApiErrorMessage } from "../services/api.js";
+import { api, formatDate, getApiErrorMessage, matchesTurkishSearch } from "../services/api.js";
 
 const getTodayIso = () => {
   const d = new Date();
@@ -98,7 +98,7 @@ export default function ZimmetPage() {
   }, [fetchData]);
 
   const filteredZimmetler = useMemo(() => {
-    const q = arama.trim().toLocaleLowerCase("tr-TR");
+    const q = arama.trim();
     if (!q) return zimmetler;
     return zimmetler.filter((z) =>
       [
@@ -111,7 +111,7 @@ export default function ZimmetPage() {
         z.IslemYapanKullanici,
       ]
         .filter(Boolean)
-        .some((val) => String(val).toLocaleLowerCase("tr-TR").includes(q))
+        .some((val) => matchesTurkishSearch(val, q))
     );
   }, [zimmetler, arama]);
 

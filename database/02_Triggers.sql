@@ -23,15 +23,15 @@ kullanıcı bilgisini denetim/arşiv amacıyla dbo.SILINMIS_DEMIRBAS_KAYIT
 tablosuna kaydeder.
 
 Çalışma Mantığı:
-- AFTER DELETE olarak çalışır ve set-based INSERT...SELECT kullanır.
-- SilenKullanici bilgisi öncelikli olarak uygulama oturumundan gönderilen
-  SESSION_CONTEXT(N'KullaniciAdi') değerinden alınır; tanımlı değilse
-  SQL Server oturum kullanıcısı (SUSER_SNAME()) yazılır.
+ * - FOR DELETE (T-SQL'de AFTER DELETE ile eş anlamlıdır) olarak çalışır ve set-based INSERT...SELECT kullanır.
+ * - SilenKullanici bilgisi öncelikli olarak uygulama oturumundan gönderilen
+ *   SESSION_CONTEXT(N'KullaniciAdi') değerinden alınır; tanımlı değilse
+ *   SQL Server oturum kullanıcısı (SUSER_SNAME()) yazılır.
 --------------------------------------------------------------------------------
 */
 CREATE OR ALTER TRIGGER dbo.TR_Demirbas_SilmeArsivle
 ON dbo.DEMIRBAS
-AFTER DELETE
+FOR DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -83,7 +83,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM inserted)
         RETURN;
 
-    -- Aktif zimmet kaydı girilen/güncellenen (Hurda olmayan) demirbaşları Zimmetli yap
+    -- Aktif zimmet kaydı girilen/güncellenen (Hurda veya açık bakımda olmayan) demirbaşları Zimmetli yap
     UPDATE d
     SET d.Durum = N'Zimmetli'
     FROM dbo.DEMIRBAS AS d
@@ -93,6 +93,12 @@ BEGIN
           FROM inserted AS i
           WHERE i.DemirbasID = d.DemirbasID
             AND i.IadeTarihi IS NULL
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM dbo.BAKIM_ARIZA AS b
+          WHERE b.DemirbasID = d.DemirbasID
+            AND b.BitisTarihi IS NULL
       );
 
     -- İade edilen demirbaşlarda başka aktif zimmet ve açık bakım yoksa Depoda yap

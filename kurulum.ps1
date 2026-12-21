@@ -191,67 +191,64 @@ if ([string]::IsNullOrWhiteSpace($PythonExe)) {
 }
 
 # ------------------------------------------------------------------------------
-# Adim 2/6 - Node.js & npm Kontrolu
+# Adim 2/6 - Node.js & npm Kontrolu (Hazir frontend\dist varsa opsiyonel)
 # ------------------------------------------------------------------------------
 Write-Step "Adım 2/6: Node.js (18+) ve npm kontrol ediliyor..."
 
+$FrontendDistIndex = Join-Path $ProjectRoot "frontend\dist\index.html"
+$HasPrebuiltDist = Test-Path $FrontendDistIndex
+$NodeAvailable = $false
+$NpmCmd = $null
+
 $nodeInfo = Get-Command node -ErrorAction SilentlyContinue
-if ($null -eq $nodeInfo) {
-    Write-Err "Node.js bulunamadı."
-    Write-Host "Lütfen şu adresten Node.js LTS sürümünü indirip kurunuz: https://nodejs.org/" -ForegroundColor Yellow
-    exit 1
+if ($null -ne $nodeInfo) {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $nodeVerOut = & $nodeInfo.Source -v 2>&1
+        $nodeCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
+
+    $nodeVerStr = (($nodeVerOut | ForEach-Object { [string]$_ }) -join " ").Trim()
+    if ($nodeCode -eq 0 -and $nodeVerStr -match '^v(\d+)\.' -and ([int]$Matches[1] -ge 18)) {
+        $npmInfo = Get-Command npm.cmd -ErrorAction SilentlyContinue
+        if ($null -eq $npmInfo) {
+            $npmInfo = Get-Command npm -ErrorAction SilentlyContinue
+        }
+        if ($null -ne $npmInfo) {
+            $NpmCmd = $npmInfo.Source
+            $prevEap = $ErrorActionPreference
+            $ErrorActionPreference = "Continue"
+            try {
+                $npmVerOut = & $NpmCmd -v 2>&1
+                $npmCode = $LASTEXITCODE
+            }
+            finally {
+                $ErrorActionPreference = $prevEap
+            }
+            if ($npmCode -eq 0) {
+                $npmVerStr = (($npmVerOut | ForEach-Object { [string]$_ }) -join " ").Trim()
+                $NodeAvailable = $true
+                Write-Ok ("Node.js " + $nodeVerStr + " ve npm " + $npmVerStr + " doğrulandı.")
+            }
+        }
+    }
 }
 
-$prevEap = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-try {
-    $nodeVerOut = & $nodeInfo.Source -v 2>&1
-    $nodeCode = $LASTEXITCODE
+if (-not $NodeAvailable) {
+    if ($HasPrebuiltDist) {
+        Write-Warn "Node.js (18+) bulunamadı ancak hazır derlenmiş arayüz (frontend\dist) mevcut."
+        Write-Ok "Uygulama Node.js gerektirmeden doğrudan FastAPI (http://localhost:8000) üzerinden çalışacaktır."
+    }
+    else {
+        Write-Err "Node.js (18+) bulunamadı ve hazır frontend\dist derlemesi mevcut değil."
+        Write-Host "Lütfen şu adresten Node.js LTS sürümünü indirip kurunuz: https://nodejs.org/" -ForegroundColor Yellow
+        exit 1
+    }
 }
-finally {
-    $ErrorActionPreference = $prevEap
-}
-
-$nodeVerStr = (($nodeVerOut | ForEach-Object { [string]$_ }) -join " ").Trim()
-if ($nodeCode -ne 0 -or $nodeVerStr -notmatch '^v(\d+)\.') {
-    Write-Err ("Node.js sürümü okunamadı: " + $nodeVerStr)
-    Write-Host "Lütfen şu adresten Node.js LTS sürümünü indirip kurunuz: https://nodejs.org/" -ForegroundColor Yellow
-    exit 1
-}
-
-$nodeMajor = [int]$Matches[1]
-if ($nodeMajor -lt 18) {
-    Write-Err ("Node.js 18+ gereklidir. Mevcut sürüm: " + $nodeVerStr)
-    Write-Host "Lütfen şu adresten güncel Node.js LTS sürümünü kurunuz: https://nodejs.org/" -ForegroundColor Yellow
-    exit 1
-}
-
-$npmInfo = Get-Command npm.cmd -ErrorAction SilentlyContinue
-if ($null -eq $npmInfo) {
-    $npmInfo = Get-Command npm -ErrorAction SilentlyContinue
-}
-if ($null -eq $npmInfo) {
-    Write-Err "npm komutu bulunamadı."
-    Write-Host "Lütfen şu adresten Node.js LTS (npm dahil) kurunuz: https://nodejs.org/" -ForegroundColor Yellow
-    exit 1
-}
-
-$NpmCmd = $npmInfo.Source
-$prevEap = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-try {
-    $npmVerOut = & $NpmCmd -v 2>&1
-    $npmCode = $LASTEXITCODE
-}
-finally {
-    $ErrorActionPreference = $prevEap
-}
-if ($npmCode -ne 0) {
-    Write-Err "npm çalıştırılamadı."
-    exit 1
-}
-$npmVerStr = (($npmVerOut | ForEach-Object { [string]$_ }) -join " ").Trim()
-Write-Ok ("Node.js " + $nodeVerStr + " ve npm " + $npmVerStr + " doğrulandı.")
 
 # ------------------------------------------------------------------------------
 # Adim 3/6 - Backend .venv ve Python Paketleri
@@ -744,7 +741,7 @@ try {
             "JWT_SECRET_KEY=kamu-demirbas-vtys-2026-gizli-anahtar-degistiriniz",
             "JWT_EXPIRE_MINUTES=480",
             "BACKUP_DIR=C:\SQLBackups",
-            "CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+            "CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000"
         )
         $envText = ($envLines -join "`r`n") + "`r`n"
         [System.IO.File]::WriteAllText($BackendEnvPath, $envText, [System.Text.UTF8Encoding]::new($false))
@@ -885,29 +882,41 @@ finally {
 }
 
 # ------------------------------------------------------------------------------
-# Adim 6/6 - Frontend Bagimliliklari (npm install)
+# Adim 6/6 - Frontend Bagimliliklari (npm install / hazir dist)
 # ------------------------------------------------------------------------------
-Write-Step "Adım 6/6: Frontend bağımlılıkları (npm install) kuruluyor..."
+Write-Step "Adım 6/6: Frontend arayüzü hazırlanıyor..."
 
-Push-Location $FrontendDir
-try {
-    $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
+if ($NodeAvailable) {
+    Push-Location $FrontendDir
     try {
-        & $NpmCmd install
-        $npmInstallExit = $LASTEXITCODE
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            & $NpmCmd install
+            $npmInstallExit = $LASTEXITCODE
+        }
+        finally {
+            $ErrorActionPreference = $prevEap
+        }
+        if ($npmInstallExit -ne 0) {
+            if (Test-Path $FrontendDistIndex) {
+                Write-Warn ("npm install tamamlanamadı (kod: " + $npmInstallExit + ") ancak hazır frontend\dist mevcut; statik sunum kullanılacak.")
+            }
+            else {
+                throw ("npm install hata kodu döndürdü: " + $npmInstallExit)
+            }
+        }
+        else {
+            Write-Ok "Frontend bağımlılıkları kuruldu."
+        }
     }
     finally {
-        $ErrorActionPreference = $prevEap
-    }
-    if ($npmInstallExit -ne 0) {
-        throw ("npm install hata kodu döndürdü: " + $npmInstallExit)
+        Pop-Location
     }
 }
-finally {
-    Pop-Location
+else {
+    Write-Ok "Hazır derlenmiş arayüz (frontend\dist) kullanılacak (Node.js gerekmez)."
 }
-Write-Ok "Frontend bağımlılıkları kuruldu."
 
 # ------------------------------------------------------------------------------
 # Final Ozet

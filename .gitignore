@@ -17,13 +17,14 @@ frontend/.env
 !backend/.env.example
 !frontend/.env.example
 
-# Node / Vite
+# Node / Vite (frontend/dist Node.js olmayan makinelerde calismasi icin korunur)
 node_modules/
 frontend/node_modules/
-dist/
-frontend/dist/
 npm-debug.log*
 .vite/
+
+# PyInstaller gecici derleme klasorleri
+build/
 
 # SQL Server yedek ve veri dosyalari
 *.bak
