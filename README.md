@@ -35,8 +35,8 @@ Projeyi ilk kez çalıştıracak bilgisayarda aşağıdaki programların kurulu 
 
 ### Yöntem A — Git ile İndirme
 ```powershell
-git clone https://github.com/Rassmm/KamuDemirbasTakin.git
-cd KamuDemirbasTakin
+git clone https://github.com/Rassmm/KamuDemirbasTakib.git
+cd KamuDemirbasTakib
 ```
 
 ### Yöntem B — ZIP Olarak İndirme (Git Yoksa)
