@@ -26,9 +26,9 @@ const TYPE_STYLES = {
     title: "Uyarı",
   },
   info: {
-    container: "bg-white border-blue-300 text-slate-800 shadow-lg ring-1 ring-blue-200",
-    accent: "bg-blue-700",
-    iconColor: "text-blue-700",
+    container: "bg-white border-teal-300 text-slate-800 shadow-lg ring-1 ring-teal-200",
+    accent: "bg-teal-700",
+    iconColor: "text-teal-700",
     Icon: Info,
     title: "Bilgi",
   },

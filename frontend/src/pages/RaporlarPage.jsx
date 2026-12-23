@@ -215,7 +215,7 @@ export default function RaporlarPage() {
       {/* Üst Başlık ve PDF/Excel İndirme Butonları */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#0F294A]">Raporlar Merkezi</h2>
+          <h2 className="text-lg font-bold text-[#0B3D2E]">Raporlar Merkezi</h2>
           <p className="text-xs text-slate-500">
             SQL Server Saklı Yordamları (Stored Procedures) ile filtrelenmiş kurumsal raporlar
           </p>
@@ -263,7 +263,7 @@ export default function RaporlarPage() {
               onClick={() => handleTabChange(id)}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition ${
                 active
-                  ? "bg-[#0F294A] text-white shadow-sm"
+                  ? "bg-[#0B3D2E] text-white shadow-sm"
                   : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
@@ -516,14 +516,14 @@ export default function RaporlarPage() {
 
       {/* Bakım Maliyet Özet Bandı */}
       {activeTab === "bakim-maliyet" && (
-        <div className="gov-card p-4 bg-blue-50/70 border-blue-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="gov-card p-4 bg-emerald-50/70 border-emerald-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Wrench className="h-5 w-5 text-blue-700" />
-            <span className="text-sm font-bold text-[#0F294A]">
+            <Wrench className="h-5 w-5 text-emerald-700" />
+            <span className="text-sm font-bold text-[#0B3D2E]">
               Filtrelenen Dönem Genel Bakım Maliyeti Toplamı:
             </span>
           </div>
-          <span className="text-lg font-extrabold text-blue-800">
+          <span className="text-lg font-extrabold text-emerald-800">
             {formatCurrency(genelToplamMaliyet)}
           </span>
         </div>
@@ -533,7 +533,7 @@ export default function RaporlarPage() {
       <div className="gov-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-            <FileBarChart2 className="h-4 w-4 text-blue-700" />
+            <FileBarChart2 className="h-4 w-4 text-emerald-700" />
             <span>{baslik || "Rapor Sonuçları"}</span>
           </div>
           <span className="text-xs font-semibold text-slate-600">
@@ -618,7 +618,7 @@ export default function RaporlarPage() {
                 <tr>
                   <td colSpan={12} className="py-10 text-center text-slate-500">
                     <div className="inline-flex items-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin text-blue-700" />
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
                       <span>Saklı yordam raporu çalıştırılıyor...</span>
                     </div>
                   </td>
@@ -635,7 +635,7 @@ export default function RaporlarPage() {
                     return (
                       <tr key={`pz_${row.ZimmetID ?? "r"}_${idx}`}>
                         <td className="font-mono text-xs text-slate-500">#{row.ZimmetID}</td>
-                        <td className="font-mono text-xs font-semibold text-[#0F294A]">
+                        <td className="font-mono text-xs font-semibold text-[#0B3D2E]">
                           {row.SicilNo}
                         </td>
                         <td className="font-semibold text-slate-900">{row.AdSoyad}</td>
@@ -659,7 +659,7 @@ export default function RaporlarPage() {
                   if (activeTab === "demirbas-filtrele") {
                     return (
                       <tr key={`df_${row.DemirbasID ?? "r"}_${idx}`}>
-                        <td className="font-mono text-xs font-semibold text-[#0F294A]">
+                        <td className="font-mono text-xs font-semibold text-[#0B3D2E]">
                           {row.BarkodNo}
                         </td>
                         <td className="font-semibold text-slate-900">{row.DemirbasAdi}</td>
@@ -687,7 +687,7 @@ export default function RaporlarPage() {
                     return (
                       <tr key={`bm_${row.BakimID ?? "r"}_${idx}`}>
                         <td className="font-mono text-xs text-slate-500">#{row.BakimID}</td>
-                        <td className="font-mono text-xs font-semibold text-[#0F294A]">
+                        <td className="font-mono text-xs font-semibold text-[#0B3D2E]">
                           {row.BarkodNo}
                         </td>
                         <td className="font-semibold text-slate-900">{row.DemirbasAdi}</td>
@@ -705,7 +705,7 @@ export default function RaporlarPage() {
                         <td className="text-right font-semibold whitespace-nowrap">
                           {formatCurrency(row.Maliyet)}
                         </td>
-                        <td className="text-right font-bold text-[#0F294A] whitespace-nowrap">
+                        <td className="text-right font-bold text-[#0B3D2E] whitespace-nowrap">
                           {formatCurrency(row.DemirbasToplamMaliyet)}
                         </td>
                         <td className="text-xs text-slate-600 max-w-xs truncate" title={row.YapilanIslem || ""}>
@@ -745,7 +745,7 @@ export default function RaporlarPage() {
                     <tr key={`sd_${row.ArsivID ?? "r"}_${idx}`}>
                       <td className="font-mono text-xs text-slate-500">#{row.ArsivID}</td>
                       <td className="font-mono text-xs text-slate-600">{row.DemirbasID}</td>
-                      <td className="font-mono text-xs font-semibold text-[#0F294A]">
+                      <td className="font-mono text-xs font-semibold text-[#0B3D2E]">
                         {row.BarkodNo}
                       </td>
                       <td className="font-semibold text-slate-900">{row.DemirbasAdi}</td>

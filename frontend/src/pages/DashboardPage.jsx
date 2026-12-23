@@ -66,7 +66,7 @@ export default function DashboardPage({ onNavigate }) {
   if (loading && !ozet) {
     return (
       <div className="gov-card p-12 flex flex-col items-center justify-center gap-3 text-slate-500">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-700" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-700" />
         <p className="text-sm font-medium">Kurum özeti yükleniyor...</p>
       </div>
     );
@@ -89,24 +89,24 @@ export default function DashboardPage({ onNavigate }) {
       value: toplamDemirbas,
       sub: "Aktif envanter kaydı",
       Icon: Package,
-      accent: "border-l-4 border-l-blue-700",
-      iconBg: "bg-blue-50 text-blue-700",
+      accent: "border-l-4 border-l-[#0B3D2E]",
+      iconBg: "bg-emerald-100/80 text-[#0B3D2E]",
     },
     {
       label: "Zimmetli",
       value: zimmetli,
       sub: `Envanterin %${calcPct(zimmetli)}'i`,
       Icon: ClipboardCheck,
-      accent: "border-l-4 border-l-sky-600",
-      iconBg: "bg-sky-50 text-sky-700",
+      accent: "border-l-4 border-l-teal-600",
+      iconBg: "bg-teal-50 text-teal-700",
     },
     {
       label: "Depoda",
       value: depoda,
       sub: `Envanterin %${calcPct(depoda)}'i`,
       Icon: CheckCircle2,
-      accent: "border-l-4 border-l-emerald-600",
-      iconBg: "bg-emerald-50 text-emerald-700",
+      accent: "border-l-4 border-l-green-600",
+      iconBg: "bg-green-50 text-green-700",
     },
     {
       label: "Arızalı / Bakımda",
@@ -135,8 +135,8 @@ export default function DashboardPage({ onNavigate }) {
   ];
 
   const distributionItems = [
-    { label: "Zimmetli", count: zimmetli, pct: calcPct(zimmetli), bar: "bg-blue-600", dot: "bg-blue-600" },
-    { label: "Depoda", count: depoda, pct: calcPct(depoda), bar: "bg-emerald-600", dot: "bg-emerald-600" },
+    { label: "Zimmetli", count: zimmetli, pct: calcPct(zimmetli), bar: "bg-teal-700", dot: "bg-teal-700" },
+    { label: "Depoda", count: depoda, pct: calcPct(depoda), bar: "bg-green-500", dot: "bg-green-500" },
     { label: "Arızalı", count: arizali, pct: calcPct(arizali), bar: "bg-amber-500", dot: "bg-amber-500" },
     { label: "Hurda", count: hurda, pct: calcPct(hurda), bar: "bg-red-600", dot: "bg-red-600" },
   ];
@@ -153,7 +153,7 @@ export default function DashboardPage({ onNavigate }) {
       {/* Üst Başlık ve Yenile */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#0F294A]">Kurumsal Envanter Özeti</h2>
+          <h2 className="text-lg font-bold text-[#0B3D2E]">Kurumsal Envanter Özeti</h2>
           <p className="text-xs text-slate-500">
             Demirbaş dağılımı, zimmet hareketleri, bakım maliyetleri ve birim istatistikleri
           </p>
@@ -193,14 +193,14 @@ export default function DashboardPage({ onNavigate }) {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="gov-card p-5">
           <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-blue-50 p-2.5 text-blue-700">
+            <div className="rounded-lg bg-emerald-50 p-2.5 text-emerald-700">
               <Wallet className="h-5 w-5" />
             </div>
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase">
                 Toplam Envanter Değeri
               </p>
-              <p className="text-xl font-bold text-[#0F294A] mt-0.5">
+              <p className="text-xl font-bold text-[#0B3D2E] mt-0.5">
                 {formatCurrency(data.ToplamDemirbasDegeri)}
               </p>
             </div>
@@ -225,7 +225,7 @@ export default function DashboardPage({ onNavigate }) {
 
         <div className="gov-card p-5">
           <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-emerald-50 p-2.5 text-emerald-700">
+            <div className="rounded-lg bg-green-50 p-2.5 text-green-700">
               <Users className="h-5 w-5" />
             </div>
             <div>
@@ -244,7 +244,7 @@ export default function DashboardPage({ onNavigate }) {
 
         <div className="gov-card p-5">
           <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-indigo-50 p-2.5 text-indigo-700">
+            <div className="rounded-lg bg-teal-50 p-2.5 text-teal-700">
               <Building2 className="h-5 w-5" />
             </div>
             <div className="flex-1">
@@ -274,7 +274,7 @@ export default function DashboardPage({ onNavigate }) {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="gov-card p-5 lg:col-span-3 flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-bold text-[#0F294A]">
+            <h3 className="text-sm font-bold text-[#0B3D2E]">
               Demirbaş Durum Dağılımı
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -321,7 +321,7 @@ export default function DashboardPage({ onNavigate }) {
         </div>
 
         <div className="gov-card p-5 lg:col-span-2">
-          <h3 className="text-sm font-bold text-[#0F294A]">Hızlı Modül Geçişi</h3>
+          <h3 className="text-sm font-bold text-[#0B3D2E]">Hızlı Modül Geçişi</h3>
           <p className="text-xs text-slate-500 mt-0.5">
             Sık kullanılan işlemlere tek tıkla ulaşın
           </p>
@@ -332,10 +332,10 @@ export default function DashboardPage({ onNavigate }) {
                 key={id}
                 type="button"
                 onClick={() => onNavigate && onNavigate(id)}
-                className="w-full flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left hover:border-blue-300 hover:bg-blue-50/60 transition group"
+                className="w-full flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left hover:border-emerald-300 hover:bg-emerald-50/60 transition group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="rounded-md bg-blue-50 p-2 text-blue-700 group-hover:bg-blue-100">
+                  <div className="rounded-md bg-emerald-50 p-2 text-emerald-700 group-hover:bg-emerald-100">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -343,7 +343,7 @@ export default function DashboardPage({ onNavigate }) {
                     <p className="text-xs text-slate-500 truncate">{desc}</p>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-blue-700 shrink-0" />
+                <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-emerald-700 shrink-0" />
               </button>
             ))}
           </div>

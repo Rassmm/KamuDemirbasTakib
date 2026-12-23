@@ -209,7 +209,7 @@ export default function BakimPage() {
       {/* Üst Başlık ve Yeni Kayıt */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#0F294A]">Bakım ve Arıza Takibi</h2>
+          <h2 className="text-lg font-bold text-[#0B3D2E]">Bakım ve Arıza Takibi</h2>
           <p className="text-xs text-slate-500">
             Açık arıza kayıtlarını açın, bakım maliyetlerini izleyin ve tamamlanan bakımları kapatın
           </p>
@@ -244,7 +244,7 @@ export default function BakimPage() {
             type="checkbox"
             checked={sadeceAcik}
             onChange={(e) => setSadeceAcik(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+            className="h-4 w-4 rounded border-slate-300 accent-emerald-700 text-emerald-700 focus:ring-emerald-600"
           />
           <span>Sadece Açık Arızalar</span>
         </label>
@@ -254,7 +254,7 @@ export default function BakimPage() {
       <div className="gov-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <Wrench className="h-4 w-4 text-blue-700" />
+            <Wrench className="h-4 w-4 text-emerald-700" />
             <span>Listelenen Kayıt: {filteredBakimlar.length}</span>
           </div>
         </div>
@@ -279,7 +279,7 @@ export default function BakimPage() {
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-slate-500">
                     <div className="inline-flex items-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin text-blue-700" />
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
                       <span>Bakım/arıza kayıtları yükleniyor...</span>
                     </div>
                   </td>
@@ -351,7 +351,7 @@ export default function BakimPage() {
                                 ? "Bu işlem için Güncelleme yetkiniz yok"
                                 : "Bakım kaydını düzenle"
                             }
-                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                           </button>
@@ -390,7 +390,7 @@ export default function BakimPage() {
         >
           <div className="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
-              <h3 className="text-base font-bold text-[#0F294A]">
+              <h3 className="text-base font-bold text-[#0B3D2E]">
                 {closingMode
                   ? "Bakım / Arıza Kaydını Kapat"
                   : editingItem

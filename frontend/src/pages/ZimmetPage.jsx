@@ -267,7 +267,7 @@ export default function ZimmetPage() {
       {/* Başlık ve Yeni Zimmet Ver */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#0F294A]">Zimmet İşlemleri</h2>
+          <h2 className="text-lg font-bold text-[#0B3D2E]">Zimmet İşlemleri</h2>
           <p className="text-xs text-slate-500">
             Demirbaş zimmetleme, iade alma ve tetikleyici tabanlı çift zimmet kontrolü
           </p>
@@ -302,7 +302,7 @@ export default function ZimmetPage() {
             type="checkbox"
             checked={sadeceAktif}
             onChange={(e) => setSadeceAktif(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+            className="h-4 w-4 rounded border-slate-300 accent-emerald-700 text-emerald-700 focus:ring-emerald-600"
           />
           <span>Sadece Aktif Zimmetler</span>
         </label>
@@ -312,7 +312,7 @@ export default function ZimmetPage() {
       <div className="gov-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <ClipboardCheck className="h-4 w-4 text-blue-700" />
+            <ClipboardCheck className="h-4 w-4 text-emerald-700" />
             <span>Listelenen Zimmet Kaydı: {filteredZimmetler.length}</span>
           </div>
         </div>
@@ -337,7 +337,7 @@ export default function ZimmetPage() {
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-slate-500">
                     <div className="inline-flex items-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin text-blue-700" />
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
                       <span>Zimmet kayıtları yükleniyor...</span>
                     </div>
                   </td>
@@ -397,7 +397,7 @@ export default function ZimmetPage() {
                                   ? "Bu işlem için Güncelleme yetkiniz yok"
                                   : "Zimmeti düzenle veya başka personele devret"
                               }
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                               <span>Düzenle / Devret</span>
@@ -411,7 +411,7 @@ export default function ZimmetPage() {
                                   ? "Bu işlem için Güncelleme yetkiniz yok"
                                   : "Zimmeti iade al"
                               }
-                              className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100 disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <CornerDownLeft className="h-3.5 w-3.5" />
                               <span>İade Al</span>
@@ -451,7 +451,7 @@ export default function ZimmetPage() {
         >
           <div className="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
-              <h3 className="text-base font-bold text-[#0F294A]">Yeni Zimmet Ver</h3>
+              <h3 className="text-base font-bold text-[#0B3D2E]">Yeni Zimmet Ver</h3>
               <button
                 type="button"
                 disabled={creating}
@@ -580,7 +580,7 @@ export default function ZimmetPage() {
         >
           <div className="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
-              <h3 className="text-base font-bold text-[#0F294A]">Zimmet İade Al</h3>
+              <h3 className="text-base font-bold text-[#0B3D2E]">Zimmet İade Al</h3>
               <button
                 type="button"
                 disabled={returning}
@@ -592,7 +592,7 @@ export default function ZimmetPage() {
             </div>
 
             <form onSubmit={handleConfirmIade} className="p-5 space-y-4">
-              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900">
+              <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900">
                 <p className="font-bold">
                   {iadeTarget.BarkodNo} — {iadeTarget.DemirbasAdi}
                 </p>
@@ -663,7 +663,7 @@ export default function ZimmetPage() {
         >
           <div className="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
-              <h3 className="text-base font-bold text-[#0F294A]">
+              <h3 className="text-base font-bold text-[#0B3D2E]">
                 Zimmet Kaydını Düzenle / Devret
               </h3>
               <button

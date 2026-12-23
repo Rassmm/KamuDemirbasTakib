@@ -5,9 +5,9 @@ export default {
     extend: {
       colors: {
         gov: {
-          navy: "#0F294A",
-          blue: "#1D4ED8",
-          slate: "#F1F5F9",
+          forest: "#0B3D2E",
+          green: "#047857",
+          mint: "#F3F7F5",
         },
       },
     },

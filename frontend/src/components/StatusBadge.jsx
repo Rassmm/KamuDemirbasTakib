@@ -4,13 +4,13 @@ const BADGE_MAP = {
   // Demirbaş durumları
   Depoda: {
     label: "Depoda",
-    classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    dot: "bg-emerald-500",
+    classes: "bg-green-50 text-green-700 border-green-200",
+    dot: "bg-green-500",
   },
   Zimmetli: {
     label: "Zimmetli",
-    classes: "bg-blue-50 text-blue-700 border-blue-200",
-    dot: "bg-blue-600",
+    classes: "bg-teal-50 text-teal-800 border-teal-200",
+    dot: "bg-teal-600",
   },
   Arizali: {
     label: "Arızalı",
@@ -31,8 +31,8 @@ const BADGE_MAP = {
   // Zimmet durumları
   "Aktif Zimmet": {
     label: "Aktif Zimmet",
-    classes: "bg-blue-50 text-blue-700 border-blue-200",
-    dot: "bg-blue-600",
+    classes: "bg-teal-50 text-teal-800 border-teal-200",
+    dot: "bg-teal-600",
   },
   "Iade Edildi": {
     label: "İade Edildi",
@@ -72,13 +72,13 @@ const BADGE_MAP = {
   // Kullanıcı rolleri
   Admin: {
     label: "Admin",
-    classes: "bg-indigo-50 text-indigo-800 border-indigo-200",
-    dot: "bg-indigo-600",
+    classes: "bg-emerald-100 text-emerald-900 border-emerald-300",
+    dot: "bg-emerald-800",
   },
   Personel: {
     label: "Personel",
-    classes: "bg-sky-50 text-sky-800 border-sky-200",
-    dot: "bg-sky-600",
+    classes: "bg-teal-50 text-teal-800 border-teal-200",
+    dot: "bg-teal-600",
   },
   Izleyici: {
     label: "İzleyici",

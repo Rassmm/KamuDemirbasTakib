@@ -111,7 +111,7 @@ export default function YedeklemePage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#0F294A]">Veritabanı Yedekle / Dön</h2>
+          <h2 className="text-lg font-bold text-[#0B3D2E]">Veritabanı Yedekle / Dön</h2>
           <p className="text-xs text-slate-500">
             KamuDemirbasDB için tam yedek (.bak) alın veya mevcut bir yedekten geri yükleyin
           </p>
@@ -156,14 +156,14 @@ export default function YedeklemePage() {
       </div>
 
       {/* Yedekleme Dizini Bilgi Kartı */}
-      <div className="gov-card p-4 bg-blue-50/60 border-blue-200 flex flex-wrap items-center justify-between gap-3">
+      <div className="gov-card p-4 bg-emerald-50/60 border-emerald-200 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <FolderOpen className="h-5 w-5 text-blue-700 shrink-0" />
+          <FolderOpen className="h-5 w-5 text-emerald-700 shrink-0" />
           <div>
             <p className="text-xs font-semibold uppercase text-slate-500">
               Yedekleme Klasörü (BACKUP_DIR)
             </p>
-            <p className="font-mono text-sm font-bold text-[#0F294A]">
+            <p className="font-mono text-sm font-bold text-[#0B3D2E]">
               {backupDir || "-"}
             </p>
           </div>
@@ -171,7 +171,7 @@ export default function YedeklemePage() {
         {selectedFile && (
           <div className="text-xs text-slate-700">
             Seçili Yedek:{" "}
-            <span className="font-mono font-bold text-[#0F294A]">{selectedFile}</span>
+            <span className="font-mono font-bold text-[#0B3D2E]">{selectedFile}</span>
           </div>
         )}
       </div>
@@ -180,7 +180,7 @@ export default function YedeklemePage() {
       <div className="gov-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <DatabaseBackup className="h-4 w-4 text-blue-700" />
+            <DatabaseBackup className="h-4 w-4 text-emerald-700" />
             <span>Mevcut Yedek Dosyaları ({yedekler.length})</span>
           </div>
         </div>
@@ -201,7 +201,7 @@ export default function YedeklemePage() {
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     <div className="inline-flex items-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin text-blue-700" />
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
                       <span>Yedek dosyaları listeleniyor...</span>
                     </div>
                   </td>
@@ -219,7 +219,7 @@ export default function YedeklemePage() {
                     <tr
                       key={item.dosya_adi}
                       onClick={() => setSelectedFile(item.dosya_adi)}
-                      className={`cursor-pointer ${isSelected ? "bg-blue-50/80" : ""}`}
+                      className={`cursor-pointer ${isSelected ? "bg-emerald-50/80" : ""}`}
                     >
                       <td className="text-center">
                         <input
@@ -227,11 +227,11 @@ export default function YedeklemePage() {
                           name="selected_backup"
                           checked={isSelected}
                           onChange={() => setSelectedFile(item.dosya_adi)}
-                          className="h-4 w-4 text-blue-700 focus:ring-blue-600"
+                          className="h-4 w-4 accent-emerald-700 text-emerald-700 focus:ring-emerald-600"
                         />
                       </td>
                       <td>
-                        <p className="font-mono text-xs font-bold text-[#0F294A]">
+                        <p className="font-mono text-xs font-bold text-[#0B3D2E]">
                           {item.dosya_adi}
                         </p>
                         <p className="font-mono text-[11px] text-slate-500 truncate max-w-md">

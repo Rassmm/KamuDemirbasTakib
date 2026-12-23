@@ -38,26 +38,26 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-gradient-to-br from-[#0F294A] via-[#153A6B] to-[#1E4E8C] px-4 py-10">
+    <div className="min-h-screen flex flex-col justify-center bg-gradient-to-br from-[#0B3D2E] via-[#115E43] to-[#158057] px-4 py-10">
       <div className="mx-auto w-full max-w-md">
         <div className="text-center mb-6">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 border border-white/20 shadow-lg backdrop-blur-sm">
             <Landmark className="h-8 w-8 text-white" />
           </div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-200">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200">
             T.C. Kamu Kurumu
           </p>
           <h1 className="mt-1 text-2xl font-bold text-white tracking-tight">
             Demirbaş ve Zimmet Takip Sistemi
           </h1>
-          <p className="mt-1.5 text-sm text-blue-100/80">
+          <p className="mt-1.5 text-sm text-emerald-100/80">
             Kurumsal Envanter, Zimmet ve Bakım Yönetim Portalı
           </p>
         </div>
 
         <div className="rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
-          <div className="border-b border-slate-100 bg-slate-50 px-6 py-4">
-            <h2 className="text-base font-bold text-[#0F294A]">Sistem Girişi</h2>
+          <div className="border-b border-[#E2ECE7] bg-[#F3F7F5] px-6 py-4">
+            <h2 className="text-base font-bold text-[#0B3D2E]">Sistem Girişi</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Devam etmek için kurumsal kullanıcı hesabınızla oturum açınız.
             </p>
@@ -135,7 +135,7 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="mt-6 text-center text-xs text-blue-100/70">
+        <p className="mt-6 text-center text-xs text-emerald-100/70">
           KamuDemirbasDB • SQL Server &amp; FastAPI Tabanlı Envanter Sistemi
         </p>
       </div>

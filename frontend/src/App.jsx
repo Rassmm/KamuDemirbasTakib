@@ -46,9 +46,9 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 gap-3 text-slate-600">
-        <Loader2 className="h-9 w-9 animate-spin text-blue-700" />
-        <p className="text-sm font-semibold text-[#0F294A]">Oturum doğrulanıyor...</p>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F3F7F5] gap-3 text-slate-600">
+        <Loader2 className="h-9 w-9 animate-spin text-emerald-700" />
+        <p className="text-sm font-semibold text-[#0B3D2E]">Oturum doğrulanıyor...</p>
       </div>
     );
   }

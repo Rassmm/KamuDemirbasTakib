@@ -4,14 +4,14 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-[#F3F7F5] text-slate-900;
     font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   }
 }
 
 @layer components {
   .gov-card {
-    @apply bg-white border border-slate-200 rounded-lg shadow-sm;
+    @apply bg-white border border-[#D7E3DD] rounded-lg shadow-sm;
   }
 
   .gov-label {
@@ -19,15 +19,15 @@
   }
 
   .gov-input {
-    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100 disabled:text-slate-500 transition;
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 disabled:text-slate-500 transition;
   }
 
   .gov-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed transition;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed transition;
   }
 
   .gov-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed transition;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-emerald-50/60 hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed transition;
   }
 
   .gov-btn-danger {
@@ -39,11 +39,11 @@
   }
 
   .gov-table thead th {
-    @apply bg-slate-100 border-b border-slate-200 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-700 whitespace-nowrap;
+    @apply bg-[#EDF4F0] border-b border-[#D4E2DA] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#1B4332] whitespace-nowrap;
   }
 
   .gov-table tbody tr {
-    @apply border-b border-slate-100 hover:bg-blue-50/40 transition-colors;
+    @apply border-b border-slate-100 hover:bg-emerald-50/50 transition-colors;
   }
 
   .gov-table tbody td {

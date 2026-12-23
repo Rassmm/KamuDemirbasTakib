@@ -108,7 +108,7 @@ export default function ImportExportPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-bold text-[#0F294A]">Veri İçe / Dışa Aktarım Merkezi</h2>
+        <h2 className="text-lg font-bold text-[#0B3D2E]">Veri İçe / Dışa Aktarım Merkezi</h2>
         <p className="text-xs text-slate-500">
           Demirbaş ve Personel tablolarını TXT / CSV / Excel (.xlsx) olarak indirin veya toplu veri yükleyin
         </p>
@@ -117,9 +117,9 @@ export default function ImportExportPage() {
       {/* Dışa Aktarım Bölümü */}
       <div className="gov-card p-5 space-y-4">
         <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-          <Download className="h-5 w-5 text-blue-700" />
+          <Download className="h-5 w-5 text-emerald-700" />
           <div>
-            <h3 className="text-sm font-bold text-[#0F294A]">Dışa Aktarım (Export)</h3>
+            <h3 className="text-sm font-bold text-[#0B3D2E]">Dışa Aktarım (Export)</h3>
             <p className="text-xs text-slate-500">
               Mevcut veritabanı kayıtlarını UTF-8 TXT, CSV veya Excel (.xlsx) formatında indirin
             </p>
@@ -180,7 +180,7 @@ export default function ImportExportPage() {
                   {exportingKey === `${item.key}_csv` ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <FileText className="h-3.5 w-3.5 text-blue-700" />
+                    <FileText className="h-3.5 w-3.5 text-teal-700" />
                   )}
                   <span>CSV İndir</span>
                 </button>
@@ -208,9 +208,9 @@ export default function ImportExportPage() {
       {/* İçe Aktarım Bölümü */}
       <div className="gov-card p-5 space-y-4">
         <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-          <Upload className="h-5 w-5 text-blue-700" />
+          <Upload className="h-5 w-5 text-emerald-700" />
           <div>
-            <h3 className="text-sm font-bold text-[#0F294A]">Toplu Veri İçe Aktarımı (Import)</h3>
+            <h3 className="text-sm font-bold text-[#0B3D2E]">Toplu Veri İçe Aktarımı (Import)</h3>
             <p className="text-xs text-slate-500">
               TXT, CSV veya Excel dosyası yükleyerek satır bazlı doğrulamayla veritabanına kalıcı kayıt ekleyin
             </p>
@@ -255,8 +255,8 @@ export default function ImportExportPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-blue-950 space-y-1">
-            <p className="font-bold text-[#0F294A]">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950 space-y-1">
+            <p className="font-bold text-[#0B3D2E]">
               Beklenen Sütunlar ({targetTable === "demirbas" ? "Demirbaş" : "Personel"}):
             </p>
             <p>
@@ -298,7 +298,7 @@ export default function ImportExportPage() {
       {importResult && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="gov-card p-4 border-l-4 border-l-blue-700">
+            <div className="gov-card p-4 border-l-4 border-l-[#0B3D2E]">
               <p className="text-xs font-semibold text-slate-500 uppercase">Toplam Satır</p>
               <p className="mt-1 text-2xl font-bold text-slate-900">
                 {importResult.toplam_satir}

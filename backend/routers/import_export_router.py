@@ -492,7 +492,7 @@ def export_data(
     ws = wb.active
     ws.title = "Demirbaşlar" if tablo_norm == "demirbas" else "Personeller"
 
-    header_fill = PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")
+    header_fill = PatternFill(start_color="115E43", end_color="115E43", fill_type="solid")
     header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
     thin_side = Side(border_style="thin", color="CBD5E1")
     border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)

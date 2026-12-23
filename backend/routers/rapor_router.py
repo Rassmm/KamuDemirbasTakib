@@ -382,7 +382,7 @@ def _build_pdf_bytes(
         fontName=bold_font,
         fontSize=14,
         leading=18,
-        textColor=colors.HexColor("#1E3A5F"),
+        textColor=colors.HexColor("#115E43"),
         alignment=0,
         spaceAfter=4,
     )
@@ -476,10 +476,10 @@ def _build_pdf_bytes(
         table.setStyle(
             TableStyle(
                 [
-                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A5F")),
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#115E43")),
                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
-                    ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F3F7F5")]),
+                    ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D4E2DA")),
                     ("VALIGN", (0, 0), (-1, -1), "TOP"),
                     ("TOPPADDING", (0, 0), (-1, -1), 4),
                     ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
@@ -510,7 +510,7 @@ def _build_excel_bytes(
     filtre_ozeti = _format_filter_summary(filtreler)
 
     ws["A1"] = f"Kamu Demirbaş ve Zimmet Takip Sistemi — {baslik}"
-    ws["A1"].font = Font(name="Calibri", size=13, bold=True, color="1E3A5F")
+    ws["A1"].font = Font(name="Calibri", size=13, bold=True, color="115E43")
     ws["A2"] = f"Oluşturulma Tarihi: {now_str} | Toplam Kayıt: {len(kayitlar)} | Filtreler: {filtre_ozeti}"
     ws["A2"].font = Font(name="Calibri", size=9, italic=True, color="475569")
 
@@ -522,10 +522,10 @@ def _build_excel_bytes(
 
     headers = [_COLUMN_LABELS.get(k, k) for k in keys]
 
-    header_fill = PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")
+    header_fill = PatternFill(start_color="115E43", end_color="115E43", fill_type="solid")
     header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-    zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
-    thin_side = Side(border_style="thin", color="CBD5E1")
+    zebra_fill = PatternFill(start_color="F3F7F5", end_color="F3F7F5", fill_type="solid")
+    thin_side = Side(border_style="thin", color="D4E2DA")
     cell_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
 
     header_row_idx = 4

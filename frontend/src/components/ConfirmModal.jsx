@@ -15,10 +15,10 @@ const VARIANT_CONFIG = {
     confirmBtn: "bg-amber-600 hover:bg-amber-700 focus:ring-amber-500 text-white",
   },
   primary: {
-    iconWrap: "bg-blue-100 text-blue-700",
+    iconWrap: "bg-emerald-100 text-emerald-700",
     Icon: CheckCircle2,
-    detailBox: "bg-blue-50 border-blue-200 text-blue-900",
-    confirmBtn: "bg-blue-700 hover:bg-blue-800 focus:ring-blue-600 text-white",
+    detailBox: "bg-emerald-50 border-emerald-200 text-emerald-900",
+    confirmBtn: "bg-emerald-700 hover:bg-emerald-800 focus:ring-emerald-600 text-white",
   },
 };
 

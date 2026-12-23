@@ -179,7 +179,7 @@ export default function PersonelPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#0F294A]">Personel Yönetimi</h2>
+          <h2 className="text-lg font-bold text-[#0B3D2E]">Personel Yönetimi</h2>
           <p className="text-xs text-slate-500">
             Kurum personel sicil kayıtlarını, birim atamalarını ve aktiflik durumlarını yönetin
           </p>
@@ -225,7 +225,7 @@ export default function PersonelPage() {
       <div className="gov-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <Users className="h-4 w-4 text-blue-700" />
+            <Users className="h-4 w-4 text-emerald-700" />
             <span>Listelenen Personel: {filteredPersoneller.length}</span>
           </div>
         </div>
@@ -247,7 +247,7 @@ export default function PersonelPage() {
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-slate-500">
                     <div className="inline-flex items-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin text-blue-700" />
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
                       <span>Personel listesi yükleniyor...</span>
                     </div>
                   </td>
@@ -261,7 +261,7 @@ export default function PersonelPage() {
               ) : (
                 filteredPersoneller.map((item) => (
                   <tr key={item.PersonelID}>
-                    <td className="font-mono text-xs font-semibold text-[#0F294A]">
+                    <td className="font-mono text-xs font-semibold text-[#0B3D2E]">
                       {item.SicilNo}
                     </td>
                     <td className="font-semibold text-slate-900">
@@ -283,7 +283,7 @@ export default function PersonelPage() {
                               ? "Bu işlem için Güncelleme yetkiniz yok"
                               : "Personel düzenle"
                           }
-                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
@@ -319,7 +319,7 @@ export default function PersonelPage() {
         >
           <div className="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
-              <h3 className="text-base font-bold text-[#0F294A]">
+              <h3 className="text-base font-bold text-[#0B3D2E]">
                 {editingItem ? "Personel Kaydını Güncelle" : "Yeni Personel Ekle"}
               </h3>
               <button
@@ -408,7 +408,7 @@ export default function PersonelPage() {
                   type="checkbox"
                   checked={formData.AktifMi}
                   onChange={(e) => setFormData({ ...formData, AktifMi: e.target.checked })}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                  className="h-4 w-4 rounded border-slate-300 accent-emerald-700 text-emerald-700 focus:ring-emerald-600"
                 />
                 <span>Personel Aktif (AktifMi = 1)</span>
               </label>

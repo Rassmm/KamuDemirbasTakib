@@ -226,7 +226,7 @@ export default function KullaniciPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#0F294A]">Kullanıcı &amp; Yetki Yönetimi</h2>
+          <h2 className="text-lg font-bold text-[#0B3D2E]">Kullanıcı &amp; Yetki Yönetimi</h2>
           <p className="text-xs text-slate-500">
             Sistem kullanıcılarını yönetin; Okuma, Ekleme, Güncelleme ve Silme yetkilerini anlık düzenleyin
           </p>
@@ -240,7 +240,7 @@ export default function KullaniciPage() {
       <div className="gov-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <ShieldCheck className="h-4 w-4 text-blue-700" />
+            <ShieldCheck className="h-4 w-4 text-emerald-700" />
             <span>Kayıtlı Kullanıcı: {kullanicilar.length}</span>
           </div>
           <span className="text-[11px] text-slate-500">
@@ -267,7 +267,7 @@ export default function KullaniciPage() {
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-slate-500">
                     <div className="inline-flex items-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin text-blue-700" />
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
                       <span>Kullanıcılar yükleniyor...</span>
                     </div>
                   </td>
@@ -293,7 +293,7 @@ export default function KullaniciPage() {
                           {lockedAdmin && (
                             <span
                               title="Ana Admin Hesabı"
-                              className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 border border-indigo-200"
+                              className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200"
                             >
                               <Lock className="h-2.5 w-2.5" />
                               Ana Yönetici
@@ -317,7 +317,7 @@ export default function KullaniciPage() {
                           <td key={key} className="text-center">
                             <div className="inline-flex items-center justify-center">
                               {busy ? (
-                                <Loader2 className="h-4 w-4 animate-spin text-blue-700" />
+                                <Loader2 className="h-4 w-4 animate-spin text-emerald-700" />
                               ) : (
                                 <input
                                   type="checkbox"
@@ -331,7 +331,7 @@ export default function KullaniciPage() {
                                       ? "Admin rolündeki kullanıcılar otomatik olarak tüm yetkilere sahiptir"
                                       : `${row.KullaniciAdi} - ${label} yetkisini değiştir`
                                   }
-                                  className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                                  className="h-4 w-4 rounded border-slate-300 accent-emerald-700 text-emerald-700 focus:ring-emerald-600 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                                 />
                               )}
                             </div>
@@ -345,7 +345,7 @@ export default function KullaniciPage() {
                             type="button"
                             onClick={() => openEditModal(row)}
                             title="Kullanıcı rol ve şifresini düzenle"
-                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                           </button>
@@ -384,7 +384,7 @@ export default function KullaniciPage() {
         >
           <div className="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
-              <h3 className="text-base font-bold text-[#0F294A]">
+              <h3 className="text-base font-bold text-[#0B3D2E]">
                 {editingItem ? "Kullanıcı Bilgilerini Düzenle" : "Yeni Kullanıcı Ekle"}
               </h3>
               <button
@@ -483,7 +483,7 @@ export default function KullaniciPage() {
                           onChange={(e) =>
                             setFormData({ ...formData, [key]: e.target.checked })
                           }
-                          className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 disabled:cursor-not-allowed"
+                          className="h-4 w-4 rounded border-slate-300 accent-emerald-700 text-emerald-700 focus:ring-emerald-600 disabled:cursor-not-allowed"
                         />
                         <span>{label}</span>
                       </label>
@@ -491,7 +491,7 @@ export default function KullaniciPage() {
                   })}
                 </div>
                 {formData.Rol === "Admin" && (
-                  <p className="mt-1.5 text-[11px] text-blue-700 font-medium">
+                  <p className="mt-1.5 text-[11px] text-emerald-700 font-medium">
                     Admin rolü otomatik olarak tüm yetkilere sahiptir.
                   </p>
                 )}
