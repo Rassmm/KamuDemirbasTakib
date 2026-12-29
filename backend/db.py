@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 import pyodbc
 
 
-def load_app_dotenv() -> None:
+def load_app_dotenv() -> Optional[Path]:
     """Normal veya PyInstaller (.exe) çalışma moduna göre .env dosyasını yükler."""
     candidates: list[Path] = []
     if getattr(sys, "frozen", False):
@@ -32,7 +32,8 @@ def load_app_dotenv() -> None:
     for env_path in candidates:
         if env_path.is_file():
             load_dotenv(env_path, override=False)
-            break
+            return env_path
+    return None
 
 
 load_app_dotenv()

@@ -173,8 +173,7 @@ KamuDemirbasTakip_DVD/
 │   ├── db.py
 │   ├── auth.py
 │   ├── requirements.txt
-│   ├── .env
-│   ├── .env.example
+│   ├── .env.example        (NOT: kendi makinenize ozel .env dosyasini DVD'ye koymayiniz)
 │   ├── README.md
 │   └── routers/
 │       ├── __init__.py
@@ -190,7 +189,6 @@ KamuDemirbasTakip_DVD/
 │   ├── tailwind.config.js
 │   ├── postcss.config.js
 │   ├── index.html
-│   ├── .env
 │   ├── .env.example
 │   ├── README.md
 │   ├── dist/               (Node.js olmayan bilgisayarlarda doğrudan çalışması için ~400 KB hazır derleme)
@@ -216,6 +214,7 @@ KamuDemirbasTakip_DVD/
 
 DVD yazımından önce aşağıdaki klasörleri **kesinlikle hariç tutun**:
 
+- `backend\.env` ve `frontend\.env` *(makineye özel SQL Server ayarları içerir; teslimde yalnızca `.env.example` dosyaları bırakılmalıdır)*
 - `backend\.venv\` *(Python sanal ortamı — yüzlerce MB yer kaplar ve makineye özel ikili dosyalar içerir; hedef bilgisayarda `pip install -r requirements.txt` ile yeniden kurulur)*
 - `backend\__pycache__\` ve `backend\routers\__pycache__\` *(otomatik derlenen geçici `.pyc` dosyaları)*
 - `frontend\node_modules\` *(binlerce küçük dosya nedeniyle DVD yazımını çok yavaşlatır/bozabilir; kesinlikle hariç tutulmalıdır)*

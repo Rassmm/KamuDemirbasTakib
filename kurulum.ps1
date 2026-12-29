@@ -118,69 +118,190 @@ Write-Host "====================================================================
 # ------------------------------------------------------------------------------
 Write-Step "Adım 1/6: Python (3.10+) kontrol ediliyor..."
 
-$PythonExe = $null
-$pythonCandidates = @(
-    @{ Cmd = "py"; Args = @("-3") },
-    @{ Cmd = "python"; Args = @() },
-    @{ Cmd = "python3"; Args = @() }
-)
+function Test-PythonCandidate {
+    param(
+        [string]$Executable,
+        [string[]]$PrefixArgs = @()
+    )
 
-foreach ($cand in $pythonCandidates) {
-    $cmdInfo = Get-Command $cand.Cmd -ErrorAction SilentlyContinue
-    if ($null -eq $cmdInfo) {
-        continue
-    }
-    if ($cmdInfo.Source -like "*\WindowsApps\*") {
-        continue
+    if ([string]::IsNullOrWhiteSpace($Executable) -or -not (Test-Path -LiteralPath $Executable)) {
+        return $null
     }
 
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        if ($cand.Args.Count -gt 0) {
-            $verOut = & $cmdInfo.Source $cand.Args[0] --version 2>&1
+        if ($PrefixArgs.Count -gt 0) {
+            $verOut = & $Executable @PrefixArgs --version 2>&1
             $verCode = $LASTEXITCODE
         }
         else {
-            $verOut = & $cmdInfo.Source --version 2>&1
+            $verOut = & $Executable --version 2>&1
             $verCode = $LASTEXITCODE
         }
+    }
+    catch {
+        return $null
     }
     finally {
         $ErrorActionPreference = $prevEap
     }
 
     $verStr = (($verOut | ForEach-Object { [string]$_ }) -join " ").Trim()
-    if ($verCode -ne 0 -or $verStr -notmatch 'Python 3\.(\d+)') {
-        continue
+    if ($verCode -ne 0 -or $verStr -notmatch 'Python 3\.(\d+)(?:\.(\d+))?') {
+        return $null
     }
     $minorVer = [int]$Matches[1]
+    $patchVer = if ($Matches[2]) { [int]$Matches[2] } else { 0 }
     if ($minorVer -lt 10) {
-        continue
+        return $null
     }
 
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        if ($cand.Args.Count -gt 0) {
-            $exeOut = & $cmdInfo.Source $cand.Args[0] -c "import sys; print(sys.executable)" 2>&1
+        if ($PrefixArgs.Count -gt 0) {
+            $exeOut = & $Executable @PrefixArgs -c "import sys, venv; print(sys.executable)" 2>&1
             $exeCode = $LASTEXITCODE
         }
         else {
-            $exeOut = & $cmdInfo.Source -c "import sys; print(sys.executable)" 2>&1
+            $exeOut = & $Executable -c "import sys, venv; print(sys.executable)" 2>&1
             $exeCode = $LASTEXITCODE
         }
+    }
+    catch {
+        return $null
     }
     finally {
         $ErrorActionPreference = $prevEap
     }
 
-    $exePath = (($exeOut | ForEach-Object { [string]$_ }) -join "").Trim()
-    if ($exeCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($exePath) -and ($exePath -notlike "*\WindowsApps\*")) {
-        $PythonExe = $exePath
-        Write-Ok ("Python bulundu: " + $verStr + " (" + $PythonExe + ")")
+    if ($exeCode -ne 0) {
+        return $null
+    }
+
+    $exeLines = @($exeOut | ForEach-Object { ([string]$_).Trim() } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    if ($exeLines.Count -eq 0) {
+        return $null
+    }
+    $exePath = $exeLines[$exeLines.Count - 1]
+    if (-not (Test-Path -LiteralPath $exePath)) {
+        return $null
+    }
+
+    return [PSCustomObject]@{
+        Executable    = $exePath
+        VersionText   = $verStr
+        Minor         = $minorVer
+        Patch         = $patchVer
+        IsWindowsApps = ($exePath -like "*\WindowsApps\*")
+    }
+}
+
+$pythonProbeList = @()
+$probeSeen = @{}
+
+function Add-PythonProbe {
+    param(
+        [string]$Executable,
+        [string[]]$PrefixArgs = @()
+    )
+    if ([string]::IsNullOrWhiteSpace($Executable)) {
+        return
+    }
+    $probeKey = ($Executable.Trim().ToLowerInvariant() + "|" + (($PrefixArgs -join " ").ToLowerInvariant()))
+    if (-not $probeSeen.ContainsKey($probeKey)) {
+        $probeSeen[$probeKey] = $true
+        $script:pythonProbeList += [PSCustomObject]@{
+            Executable = $Executable.Trim()
+            PrefixArgs = $PrefixArgs
+        }
+    }
+}
+
+# 1) Python Launcher (py.exe): once varsayilan -3, sonra py -0p listesi ve acik 3.14..3.10 surumleri
+$pyLauncher = Get-Command py -ErrorAction SilentlyContinue
+if ($null -ne $pyLauncher -and -not [string]::IsNullOrWhiteSpace($pyLauncher.Source)) {
+    Add-PythonProbe -Executable $pyLauncher.Source -PrefixArgs @("-3")
+
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $pyListOut = & $pyLauncher.Source -0p 2>&1
+        $pyListCode = $LASTEXITCODE
+    }
+    catch {
+        $pyListOut = @()
+        $pyListCode = 1
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
+
+    if ($pyListCode -eq 0) {
+        foreach ($rawItem in $pyListOut) {
+            $lineStr = ([string]$rawItem).Trim()
+            if ($lineStr -match '([A-Za-z]:\\.+?python(?:\d+(?:\.\d+)?)?\.exe)\s*$') {
+                Add-PythonProbe -Executable $Matches[1]
+            }
+        }
+    }
+
+    foreach ($verFlag in @("-3.14", "-3.13", "-3.12", "-3.11", "-3.10")) {
+        Add-PythonProbe -Executable $pyLauncher.Source -PrefixArgs @($verFlag)
+    }
+}
+
+# 2) PATH uzerindeki tum python / python3 girdileri (Microsoft Store kurulumlari dahil)
+foreach ($cmdName in @("python", "python3")) {
+    $allCmds = @(Get-Command $cmdName -All -ErrorAction SilentlyContinue)
+    foreach ($ci in $allCmds) {
+        if ($null -ne $ci -and -not [string]::IsNullOrWhiteSpace($ci.Source)) {
+            Add-PythonProbe -Executable $ci.Source
+        }
+    }
+}
+
+# 3) PATH'e eklenmemis standart Python kurulum dizinleri
+$searchGlobs = @(
+    (Join-Path $env:LOCALAPPDATA "Programs\Python\Python3*\python.exe"),
+    "C:\Python3*\python.exe"
+)
+if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles)) {
+    $searchGlobs += (Join-Path $env:ProgramFiles "Python3*\python.exe")
+}
+foreach ($glob in $searchGlobs) {
+    $foundExes = @(Get-ChildItem -Path $glob -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)
+    foreach ($f in $foundExes) {
+        Add-PythonProbe -Executable $f.FullName
+    }
+}
+
+$PythonExe = $null
+$SelectedPython = $null
+$StoreFallbackPython = $null
+
+foreach ($probe in $pythonProbeList) {
+    $res = Test-PythonCandidate -Executable $probe.Executable -PrefixArgs $probe.PrefixArgs
+    if ($null -eq $res) {
+        continue
+    }
+    if (-not $res.IsWindowsApps) {
+        $SelectedPython = $res
         break
     }
+    elseif ($null -eq $StoreFallbackPython -or $res.Minor -gt $StoreFallbackPython.Minor -or ($res.Minor -eq $StoreFallbackPython.Minor -and $res.Patch -gt $StoreFallbackPython.Patch)) {
+        $StoreFallbackPython = $res
+    }
+}
+
+if ($null -eq $SelectedPython -and $null -ne $StoreFallbackPython) {
+    $SelectedPython = $StoreFallbackPython
+}
+
+if ($null -ne $SelectedPython) {
+    $PythonExe = $SelectedPython.Executable
+    Write-Ok ("Python bulundu: " + $SelectedPython.VersionText + " (" + $PythonExe + ")")
 }
 
 if ([string]::IsNullOrWhiteSpace($PythonExe)) {
@@ -376,7 +497,20 @@ def action_test():
             cur.execute("SELECT @@SERVERNAME;")
             row = cur.fetchone()
             srv = str(row[0]) if row and row[0] is not None else ""
-            print("OK|" + srv)
+            has_db = "0"
+            try:
+                cur.execute("SELECT DB_ID(N'KamuDemirbasDB');")
+                db_row = cur.fetchone()
+                if db_row and db_row[0] is not None:
+                    cur.execute(
+                        "SELECT COUNT(*) FROM KamuDemirbasDB.INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE';"
+                    )
+                    t_row = cur.fetchone()
+                    if t_row and int(t_row[0] or 0) > 0:
+                        has_db = "1"
+            except Exception:
+                has_db = "0"
+            print("OK|" + srv + "|" + has_db)
         finally:
             conn.close()
     except Exception as exc:
@@ -606,22 +740,25 @@ try {
     }
 
     if (-not $useExistingEnv) {
-        $rawCandidates = @()
+        $runningSqlExpress = @()
+        $runningDefault = @()
+        $runningNamed = @()
+
         $sqlServices = Get-Service -ErrorAction SilentlyContinue | Where-Object {
             $_.Name -like 'MSSQL$*' -or $_.Name -eq 'MSSQLSERVER'
         }
 
         foreach ($svc in $sqlServices) {
             if ($svc.Status -eq "Running") {
-                if ($svc.Name -eq "MSSQLSERVER") {
-                    $rawCandidates += "localhost"
+                if ($svc.Name -eq 'MSSQL$SQLEXPRESS') {
+                    $runningSqlExpress += ".\SQLEXPRESS"
                 }
-                elseif ($svc.Name -eq 'MSSQL$SQLEXPRESS') {
-                    $rawCandidates += ".\SQLEXPRESS"
+                elseif ($svc.Name -eq "MSSQLSERVER") {
+                    $runningDefault += "localhost"
                 }
                 elseif ($svc.Name -like 'MSSQL$*') {
                     $instName = $svc.Name.Substring(6)
-                    $rawCandidates += (".\" + $instName)
+                    $runningNamed += (".\" + $instName)
                 }
             }
             else {
@@ -629,23 +766,35 @@ try {
             }
         }
 
-        $rawCandidates += ".\SQLEXPRESS"
-        $rawCandidates += "localhost"
-        $rawCandidates += "."
-        $rawCandidates += "(localdb)\MSSQLLocalDB"
+        $runningNamed = @($runningNamed | Sort-Object)
+        $orderedRunning = @()
+        $orderedRunning += $runningSqlExpress
+        $orderedRunning += $runningDefault
+        $orderedRunning += $runningNamed
 
-        $uniqueCandidates = @()
+        $uniqueRunning = @()
         $seenMap = @{}
-        foreach ($candSrv in $rawCandidates) {
+        foreach ($candSrv in $orderedRunning) {
             $keyLower = $candSrv.Trim().ToLowerInvariant()
             if (-not [string]::IsNullOrWhiteSpace($keyLower) -and -not $seenMap.ContainsKey($keyLower)) {
                 $seenMap[$keyLower] = $true
-                $uniqueCandidates += $candSrv.Trim()
+                $uniqueRunning += $candSrv.Trim()
+            }
+        }
+
+        $uniqueFallbacks = @()
+        foreach ($candSrv in @(".\SQLEXPRESS", "localhost", ".", "(localdb)\MSSQLLocalDB")) {
+            $keyLower = $candSrv.Trim().ToLowerInvariant()
+            if (-not $seenMap.ContainsKey($keyLower)) {
+                $seenMap[$keyLower] = $true
+                $uniqueFallbacks += $candSrv.Trim()
             }
         }
 
         $connected = $false
-        foreach ($candSrv in $uniqueCandidates) {
+        $firstReachableRunning = $null
+
+        foreach ($candSrv in $uniqueRunning) {
             Write-Host ("SQL Server test ediliyor: " + $candSrv + " ...")
             $candRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "test" -EnvValues @{
                 KDT_DB_DRIVER     = $DetectedDriver
@@ -660,16 +809,64 @@ try {
             }
 
             if ($candRes.ExitCode -eq 0) {
-                $connected = $true
-                $FinalDriver = $DetectedDriver
-                $FinalServer = $candSrv
-                $FinalTrusted = "yes"
-                $FinalUser = ""
-                $FinalPass = ""
-                $FinalEncrypt = $DefaultEncrypt
-                $FinalTrustCert = $DefaultTrustCert
-                Write-Ok ("SQL Server bağlantısı sağlandı: " + $FinalServer)
-                break
+                $hasExistingDb = ($candRes.Output -match '\|1$')
+                if ($hasExistingDb) {
+                    $connected = $true
+                    $FinalDriver = $DetectedDriver
+                    $FinalServer = $candSrv
+                    $FinalTrusted = "yes"
+                    $FinalUser = ""
+                    $FinalPass = ""
+                    $FinalEncrypt = $DefaultEncrypt
+                    $FinalTrustCert = $DefaultTrustCert
+                    Write-Ok ("SQL Server bağlantısı sağlandı: " + $FinalServer + " (mevcut KamuDemirbasDB bulundu)")
+                    break
+                }
+                elseif ($null -eq $firstReachableRunning) {
+                    $firstReachableRunning = $candSrv
+                }
+            }
+        }
+
+        if (-not $connected -and $null -ne $firstReachableRunning) {
+            $connected = $true
+            $FinalDriver = $DetectedDriver
+            $FinalServer = $firstReachableRunning
+            $FinalTrusted = "yes"
+            $FinalUser = ""
+            $FinalPass = ""
+            $FinalEncrypt = $DefaultEncrypt
+            $FinalTrustCert = $DefaultTrustCert
+            Write-Ok ("SQL Server bağlantısı sağlandı: " + $FinalServer)
+        }
+
+        if (-not $connected) {
+            foreach ($candSrv in $uniqueFallbacks) {
+                Write-Host ("SQL Server test ediliyor: " + $candSrv + " ...")
+                $candRes = Invoke-DbHelper -PythonExe $VenvPython -HelperPath $HelperPath -Action "test" -EnvValues @{
+                    KDT_DB_DRIVER     = $DetectedDriver
+                    KDT_DB_SERVER     = $candSrv
+                    KDT_DB_DATABASE   = "master"
+                    KDT_DB_TRUSTED    = "yes"
+                    KDT_DB_USER       = ""
+                    KDT_DB_PASS       = ""
+                    KDT_DB_ENCRYPT    = $DefaultEncrypt
+                    KDT_DB_TRUST_CERT = $DefaultTrustCert
+                    KDT_DB_TIMEOUT    = "4"
+                }
+
+                if ($candRes.ExitCode -eq 0) {
+                    $connected = $true
+                    $FinalDriver = $DetectedDriver
+                    $FinalServer = $candSrv
+                    $FinalTrusted = "yes"
+                    $FinalUser = ""
+                    $FinalPass = ""
+                    $FinalEncrypt = $DefaultEncrypt
+                    $FinalTrustCert = $DefaultTrustCert
+                    Write-Ok ("SQL Server bağlantısı sağlandı: " + $FinalServer)
+                    break
+                }
             }
         }
 

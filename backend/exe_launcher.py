@@ -77,7 +77,8 @@ def _test_sql_connection(
     encrypt: str = "yes",
     trust_cert: str = "yes",
     timeout: int = 4,
-) -> tuple[bool, str]:
+    check_db_name: str = "",
+) -> tuple[bool, str, bool]:
     parts = [f"DRIVER={{{driver}}}", f"SERVER={server}", f"DATABASE={database}"]
     if trusted.strip().lower() in {"yes", "true", "1", "on"}:
         parts.append("Trusted_Connection=yes")
@@ -97,15 +98,33 @@ def _test_sql_connection(
             cur.execute("SELECT @@SERVERNAME;")
             row = cur.fetchone()
             srv_name = str(row[0]) if row and row[0] else server
-            return True, srv_name
+            has_db = False
+            if check_db_name:
+                try:
+                    cur.execute("SELECT DB_ID(?);", (check_db_name,))
+                    db_row = cur.fetchone()
+                    if db_row and db_row[0] is not None:
+                        cur.execute(
+                            f"SELECT COUNT(*) FROM [{check_db_name}].INFORMATION_SCHEMA.TABLES "
+                            "WHERE TABLE_TYPE = 'BASE TABLE';"
+                        )
+                        t_row = cur.fetchone()
+                        has_db = bool(t_row and int(t_row[0] or 0) > 0)
+                except Exception:
+                    has_db = False
+            return True, srv_name, has_db
         finally:
             conn.close()
     except Exception as exc:
-        return False, str(exc)
+        return False, str(exc), False
 
 
-def _discover_running_sql_candidates() -> list[str]:
-    candidates: list[str] = []
+def _discover_sql_candidates() -> tuple[list[str], list[str]]:
+    """Çalışan yerel SQL Server servislerini öncelik sırasıyla ve yedek adayları döndürür."""
+    running_sqlexpress: list[str] = []
+    running_default: list[str] = []
+    running_named: list[str] = []
+
     if os.name == "nt":
         try:
             proc = subprocess.run(
@@ -122,33 +141,46 @@ def _discover_running_sql_candidates() -> list[str]:
                 if stripped.startswith("SERVICE_NAME:"):
                     current_service = stripped.split(":", 1)[1].strip()
                 elif "RUNNING" in stripped and current_service:
-                    if current_service.upper() == "MSSQLSERVER":
-                        candidates.append("localhost")
-                    elif current_service.upper().startswith("MSSQL$"):
+                    upper_svc = current_service.upper()
+                    if upper_svc == "MSSQL$SQLEXPRESS":
+                        running_sqlexpress.append(r".\SQLEXPRESS")
+                    elif upper_svc == "MSSQLSERVER":
+                        running_default.append("localhost")
+                    elif upper_svc.startswith("MSSQL$"):
                         inst = current_service[6:]
-                        candidates.append(rf".\{inst}")
+                        running_named.append(rf".\{inst}")
                     current_service = ""
         except Exception:
             pass
 
-    for default_srv in (r".\SQLEXPRESS", "localhost", ".", r"(localdb)\MSSQLLocalDB"):
-        candidates.append(default_srv)
+    running_ordered = running_sqlexpress + running_default + sorted(running_named, key=str.lower)
 
-    unique: list[str] = []
+    unique_running: list[str] = []
     seen: set[str] = set()
-    for item in candidates:
+    for item in running_ordered:
         key = item.strip().lower()
         if key and key not in seen:
             seen.add(key)
-            unique.append(item.strip())
-    return unique
+            unique_running.append(item.strip())
+
+    unique_fallbacks: list[str] = []
+    for default_srv in (r".\SQLEXPRESS", "localhost", ".", r"(localdb)\MSSQLLocalDB"):
+        key = default_srv.strip().lower()
+        if key not in seen:
+            seen.add(key)
+            unique_fallbacks.append(default_srv)
+
+    return unique_running, unique_fallbacks
 
 
 def _ensure_odbc_and_sql_server(interactive: bool) -> tuple[str, str]:
     from db import get_db_config, load_app_dotenv
 
-    load_app_dotenv()
+    has_explicit_env = bool(os.environ.get("DB_SERVER", "").strip())
+    loaded_env_path = load_app_dotenv()
+    has_explicit_config = has_explicit_env or (loaded_env_path is not None)
     cfg = get_db_config()
+    target_db_name = cfg["DB_DATABASE"]
 
     installed_drivers = list(pyodbc.drivers())
     chosen_driver = ""
@@ -179,26 +211,63 @@ def _ensure_odbc_and_sql_server(interactive: bool) -> tuple[str, str]:
     os.environ["DB_DRIVER"] = chosen_driver
     print(f"[OK] ODBC Sürücüsü      : {chosen_driver}")
 
-    # 1) Önce mevcut yapılandırmayı test et
-    ok, info = _test_sql_connection(
-        driver=chosen_driver,
-        server=cfg["DB_SERVER"],
-        database="master",
-        trusted=cfg["DB_TRUSTED_CONNECTION"],
-        username=cfg["DB_USERNAME"],
-        password=cfg["DB_PASSWORD"],
-        encrypt=default_encrypt,
-        trust_cert="yes",
-    )
-    if ok:
+    # 1) Kullanıcı .env veya DB_SERVER ile açıkça sunucu belirttiyse önce onu test et
+    if has_explicit_config:
+        ok, info, _ = _test_sql_connection(
+            driver=chosen_driver,
+            server=cfg["DB_SERVER"],
+            database="master",
+            trusted=cfg["DB_TRUSTED_CONNECTION"],
+            username=cfg["DB_USERNAME"],
+            password=cfg["DB_PASSWORD"],
+            encrypt=default_encrypt,
+            trust_cert="yes",
+        )
+        if ok:
+            os.environ["DB_ENCRYPT"] = default_encrypt
+            os.environ["DB_TRUST_CERT"] = "yes"
+            print(f"[OK] SQL Server         : {cfg['DB_SERVER']} ({info})")
+            return chosen_driver, cfg["DB_SERVER"]
+
+    # 2) Otomatik yerel örnek keşfi:
+    #    Öncelik: (a) Mevcut KamuDemirbasDB veritabanını barındıran çalışan örnek,
+    #             (b) .\SQLEXPRESS > localhost (MSSQLSERVER) > diğer çalışan örnekler,
+    #             (c) Yedek adaylar (., LocalDB)
+    running_candidates, fallback_candidates = _discover_sql_candidates()
+    first_reachable: tuple[str, str] | None = None
+
+    for cand in running_candidates:
+        ok, info, has_db = _test_sql_connection(
+            driver=chosen_driver,
+            server=cand,
+            database="master",
+            trusted="yes",
+            encrypt=default_encrypt,
+            trust_cert="yes",
+            check_db_name=target_db_name,
+        )
+        if ok:
+            if has_db:
+                os.environ["DB_SERVER"] = cand
+                os.environ["DB_TRUSTED_CONNECTION"] = "yes"
+                os.environ["DB_ENCRYPT"] = default_encrypt
+                os.environ["DB_TRUST_CERT"] = "yes"
+                print(f"[OK] SQL Server         : {cand} ({info}) [mevcut {target_db_name}]")
+                return chosen_driver, cand
+            if first_reachable is None:
+                first_reachable = (cand, info)
+
+    if first_reachable is not None:
+        cand, info = first_reachable
+        os.environ["DB_SERVER"] = cand
+        os.environ["DB_TRUSTED_CONNECTION"] = "yes"
         os.environ["DB_ENCRYPT"] = default_encrypt
         os.environ["DB_TRUST_CERT"] = "yes"
-        print(f"[OK] SQL Server         : {cfg['DB_SERVER']} ({info})")
-        return chosen_driver, cfg["DB_SERVER"]
+        print(f"[OK] SQL Server         : {cand} ({info})")
+        return chosen_driver, cand
 
-    # 2) Otomatik yerel örnek keşfi (Windows Authentication)
-    for cand in _discover_running_sql_candidates():
-        ok, info = _test_sql_connection(
+    for cand in fallback_candidates:
+        ok, info, _ = _test_sql_connection(
             driver=chosen_driver,
             server=cand,
             database="master",
@@ -231,7 +300,7 @@ def _ensure_odbc_and_sql_server(interactive: bool) -> tuple[str, str]:
         user = ""
         pwd = ""
 
-    ok, info = _test_sql_connection(
+    ok, info, _ = _test_sql_connection(
         driver=chosen_driver,
         server=manual_srv,
         database="master",
